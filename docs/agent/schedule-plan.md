@@ -32,6 +32,7 @@ Key roots: `planQueryRoots` in `src/shared/lib/query-keys.ts`.
 - **day_plan**: one row per owner per calendar date. Opening a day only reads. The row is created when a write calls `dayPlanApi.getOrCreate` (add batch, move, materialize).
 - **roast_plan_batches**: concrete (or exception) rows under a plan; progress = count of linked `roast_sessions`.
 - **recurrence_rules**: RRULE masters; virtual occurrences expand client-side for ranges.
+  `expandRRuleInRange` works on local calendar dates (floating UTC inside rrule), so results are the same in every time zone; monthly rules on the 29th–31st skip months without that day (RFC 5545).
 - Editing a **single occurrence** of a recurring series does **not** update the master in place — it **materializes an exception row** (`exception_type: 'modified'`).
 
 See `planBatchApi.updateSingle` and `materializePlanBatch` in `src/entities/plan/api/`.
@@ -66,6 +67,8 @@ Use recurrence-rule merge APIs (`recurrenceRuleApi` / `mergeRecurrenceRuleMaster
 4. If server returns `roast_already_deducted`, still allow complete (session path already took stock)
 
 ### Handoff to Active Roast
+
+The roast header's bean menu lists today's open batches before Charge (`src/views/active-roast/model/useScheduleSelection.ts`). Started batches come first and the rest keep the schedule order. More than five batches open folded to the first four plus the linked one. Choosing one runs the same `startForRoast` → `startBatch` path as the Schedule view. Picking a bean or blend by hand before Charge clears `planBatchHandoff`; after Charge the save form links a batch instead.
 
 Set `planBatchHandoff` on `useRoastSessionStore`. Save path in Active Roast may deduct with **session** ref — `save_roast_op` checks the linked batch's existing deduction atomically (F3; see inventory + active-roast-save docs).
 

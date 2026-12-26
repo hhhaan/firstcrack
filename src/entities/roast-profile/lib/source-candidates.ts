@@ -17,7 +17,6 @@ export const registeredProfileSources = (profile: RegisteredProfile): ProfileSou
     ];
 };
 
-/** Registered sources and actual use history, deduplicated by kind + inventory id. */
 export const profileSourceCandidates = (
     profile: RegisteredProfile | null,
     history: ProfileSource[],

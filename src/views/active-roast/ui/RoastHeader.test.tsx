@@ -3,6 +3,7 @@
 import { DEFAULT_BEAN_KEY } from '@features/active-roast/lib/constants';
 import { getRoastSettings, updateRoastSettings } from '@features/active-roast/model/settings';
 import { useRoastingStore } from '@features/active-roast/model/status';
+import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -87,7 +88,7 @@ it('uses the selected profile name for the automatic title while keeping the bea
     previewNumbers.enabled = true;
     const state = useRoastingStore.getState();
     state.prepareWorkspace('user-1');
-    state.prepareBean('bean-1', 'Colombia Santander');
+    state.prepareBean('bean-1', 'Santander Cooperative');
     state.commitProfile('prof-1', null, 'user-1');
     const host = document.createElement('div');
     const root = createRoot(host);
@@ -99,11 +100,11 @@ it('uses the selected profile name for the automatic title while keeping the bea
         expect(host.querySelector('button[title="activeRoast.header.batchTitle"]')?.textContent).toBe('One #3');
         expect(useRoastingStore.getState().activeSelection).toMatchObject({
             beanId: 'bean-1',
-            beanName: 'Colombia Santander',
+            beanName: 'Santander Cooperative',
             identity: { title: 'One' },
         });
         act(() => updateRoastSettings({ batchTitleSource: 'bean' }));
-        expect(useRoastingStore.getState().activeSelection?.identity?.title).toBe('Colombia Santander');
+        expect(useRoastingStore.getState().activeSelection?.identity?.title).toBe('Santander Cooperative');
         act(() => {
             state.setRunningBatchTitle(useRoastingStore.getState().sessionId ?? '', 'Custom title');
             updateRoastSettings({ batchTitleSource: 'profile' });
@@ -118,7 +119,7 @@ it('refreshes the profile title after canceling Drop when the name changed durin
     updateRoastSettings({ batchTitleSource: 'profile' });
     const state = useRoastingStore.getState();
     state.prepareWorkspace('user-1');
-    state.prepareBean('bean-1', 'Colombia Santander');
+    state.prepareBean('bean-1', 'Santander Cooperative');
     state.commitProfile('prof-1', null, 'user-1');
     const host = document.createElement('div');
     const root = createRoot(host);
@@ -153,15 +154,15 @@ it.each([
     const host = document.createElement('div');
     const root = createRoot(host);
     act(() => root.render(createElement(RoastHeader, { ...props, ...target, selectedBeanId: 'bean-1' })));
-    expect(host.querySelector('span')?.textContent).toBe('Colombia Santander');
+    expect(host.querySelector('span')?.textContent).toBe('Santander Cooperative');
     act(() => {
         state.startCharge(undefined, 'user-1');
     });
-    expect(useRoastingStore.getState().activeSelection?.identity?.title).toBe('Colombia Santander');
+    expect(useRoastingStore.getState().activeSelection?.identity?.title).toBe('Santander Cooperative');
     expect(host.querySelector('input')).toBeNull();
     expect(host.querySelector('label')).toBeNull();
     expect(host.textContent).not.toContain('activeRoast.header.batchTitle');
-    expect(host.querySelector('span')?.textContent).toBe('Colombia Santander');
+    expect(host.querySelector('span')?.textContent).toBe('Santander Cooperative');
     expect(beanTrigger(host)?.disabled).toBe(false);
     expect(host.querySelector('[title="activeRoast.header.batchNumberHint"]')).toBeNull();
     act(() => root.unmount());
@@ -190,8 +191,10 @@ it('uses the selected bean name when charge stored no name', () => {
     const host = document.createElement('div');
     const root = createRoot(host);
     act(() => root.render(createElement(RoastHeader, { ...props, selectedBeanId: 'bean-1' })));
-    expect(host.querySelector('button[title="activeRoast.header.batchTitle"]')?.textContent).toBe('Colombia Santander');
-    expect(useRoastingStore.getState().activeSelection?.identity?.name).toBe('Colombia Santander');
+    expect(host.querySelector('button[title="activeRoast.header.batchTitle"]')?.textContent).toBe(
+        'Santander Cooperative',
+    );
+    expect(useRoastingStore.getState().activeSelection?.identity?.name).toBe('Santander Cooperative');
     act(() => root.unmount());
 });
 
@@ -326,7 +329,7 @@ it('shows a grouped blend option and selects the recipe independently of beans',
     click(trigger);
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain('newProfileModal.singleOrigin');
-    expect(dialog?.textContent).toContain('Colombia · Santander');
+    expect(dialog?.textContent).toContain('Santander Cooperative');
     expect(dialog?.textContent).toContain('마라닉');
     expect(dialog?.textContent).toContain('newProfileModal.blend');
     click(buttonNamed('Modern'));
@@ -604,6 +607,90 @@ it('shows the reconnect warning with an icon and the warning token', () => {
         expect(notice?.textContent).toBe('activeRoast.header.reconnecting');
         expect(notice?.className).toContain('text-warning');
         expect(notice?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    } finally {
+        act(() => root.unmount());
+    }
+});
+
+it('shows notices beside the title without taking space, and only one line about lost readings', () => {
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    const texts = () => [...host.querySelectorAll('[role="status"]')].map((notice) => notice.textContent);
+    try {
+        act(() => root.render(createElement(RoastHeader, props)));
+        expect(host.querySelector('[data-testid="roast-notices"]')).toBeNull();
+        act(() =>
+            root.render(
+                createElement(RoastHeader, {
+                    ...props,
+                    alerts: ['ror-crash', 'after-charge', 'bt-over'],
+                    readingsHeld: true,
+                }),
+            ),
+        );
+        expect(host.querySelector('[data-testid="roast-notices"]')?.className).toContain('absolute');
+        expect(texts()).toEqual([
+            'activeRoast.readings.lastReading',
+            'activeRoast.alerts.rorCrash',
+            'activeRoast.alerts.btOver',
+        ]);
+        act(() => useRoastingStore.setState({ reconnecting: true }));
+        expect(texts()[0]).toBe('activeRoast.header.reconnecting');
+        expect(texts()).toHaveLength(3);
+    } finally {
+        act(() => root.unmount());
+    }
+});
+
+it('folds a long schedule, keeps the linked batch visible and names the profile of repeated beans', () => {
+    const batches = Array.from({ length: 12 }, (_, index) => ({
+        id: `batch-${index}`,
+        bean_id: 'bean-1',
+        blend_id: null,
+        bean_name: index < 2 ? 'Repeated lot' : `Lot ${index}`,
+        roast_profile_id: index === 0 ? 'prof-1' : 'prof-2',
+        batch_size_kg: 5,
+        batch_count: 2,
+        completed_sessions: 0,
+    })) as unknown as PlanBatchWithProgress[];
+    useRoastingStore.getState().prepareWorkspace('user-1');
+    useRoastingStore.getState().startBatch({
+        planBatchId: 'batch-9',
+        planId: 'plan-1',
+        beanId: 'bean-1',
+        blendId: null,
+        beanName: 'Lot 9',
+        batchSizeKg: 5,
+        profileId: null,
+        batchCount: 2,
+        completedSessions: 0,
+    });
+    const onChoose = vi.fn(() => Promise.resolve());
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    const rows = () =>
+        [...document.querySelectorAll('button')].filter((button) => button.textContent?.endsWith('0/2 · 5kg'));
+    try {
+        act(() =>
+            root.render(
+                createElement(RoastHeader, { ...props, selectedBeanId: 'bean-1', schedule: { batches, onChoose } }),
+            ),
+        );
+        click(beanTrigger(host));
+        expect(rows().map((row) => row.textContent)).toEqual([
+            'Repeated lotOne · 0/2 · 5kg',
+            'Repeated lotTwo · 0/2 · 5kg',
+            'Lot 20/2 · 5kg',
+            'Lot 30/2 · 5kg',
+            'Lot 90/2 · 5kg',
+        ]);
+        expect(rows()[4].getAttribute('aria-current')).toBe('true');
+        click(buttonNamed('schedule.overflowMore'));
+        expect(rows()).toHaveLength(12);
+        click(rows()[11]);
+        expect(onChoose).toHaveBeenCalledWith(batches[11]);
+        click(beanTrigger(host));
+        expect(rows()).toHaveLength(5);
     } finally {
         act(() => root.unmount());
     }

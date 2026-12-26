@@ -57,7 +57,6 @@ const insertAtTime = (list: unknown[], event: Record<string, unknown>, timeSec: 
     else list.splice(at, 0, event);
 };
 
-/** Insert a comment note. Other event rows stay as they are. */
 export const insertRecordedNote = (raw: unknown, timeSec: number, comment: string): Json => {
     const list = Array.isArray(raw) ? [...raw] : [];
     insertAtTime(
@@ -68,7 +67,6 @@ export const insertRecordedNote = (raw: unknown, timeSec: number, comment: strin
     return list as Json;
 };
 
-/** Drop one note row. Returns null when that index is not a note. */
 export const removeRecordedNote = (raw: unknown, index: number): Json | null => {
     if (!Array.isArray(raw)) return null;
     const row = rowOf(raw[index]);
@@ -76,7 +74,6 @@ export const removeRecordedNote = (raw: unknown, index: number): Json | null => 
     return raw.filter((_, i) => i !== index) as Json;
 };
 
-/** Change one note's time and comment. Controls on that row stay. */
 export const updateRecordedNote = (raw: unknown, index: number, timeSec: number, comment: string): Json | null => {
     if (!Array.isArray(raw)) return null;
     const row = rowOf(raw[index]);

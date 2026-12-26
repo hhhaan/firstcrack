@@ -1,18 +1,16 @@
 [package]
 name = "roastery-agent"
-version = "1.3.41"
+version = "1.3.46"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "roastery_agent_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
@@ -43,9 +41,6 @@ tauri-plugin-fs = "~2.8.0"
 tauri-plugin-notification = "~2.8.1"
 sentry = "0.42"
 tauri-plugin-sentry = "0.5.0"
-
-# 데스크톱 전용 — 모바일은 스토어 배포(업데이터 불가)·단일 인스턴스 개념 없음, 사이드카 스폰 불가
-[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = { version = "2.5", features = ["deep-link"] }
 # Tilde: keep the minor equal to @tauri-apps/plugin-updater.
 tauri-plugin-updater = "~2.14.1"

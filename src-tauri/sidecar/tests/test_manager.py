@@ -76,10 +76,6 @@ def test_supported_s7_override_adds_missing_fan_channel():
     ]
 
 
-# ---------------------------------------------------------------------------
-# _least_squares_slope
-# ---------------------------------------------------------------------------
-
 class TestLeastSquaresSlope:
     def _slope(self, window):
         m = RoasterManager()
@@ -98,9 +94,8 @@ class TestLeastSquaresSlope:
     def test_exact_linear_rise(self):
         # 10 °C/min = 10/60 °C/s → over 60s should give slope = 10.0
         t0 = 0.0
-        pts = [(t0 + i * 6.0, 150.0 + i * 1.0) for i in range(11)]  # 6s intervals, 1°C each
+        pts = [(t0 + i * 6.0, 150.0 + i * 1.0) for i in range(11)]
         slope = self._slope(pts)
-        # 1°C per 6s = 10°C/min
         assert slope == pytest.approx(10.0, rel=1e-4)
 
     def test_negative_slope(self):
@@ -109,7 +104,6 @@ class TestLeastSquaresSlope:
         assert slope == pytest.approx(-10.0, rel=1e-4)
 
     def test_returns_per_minute_not_per_second(self):
-        # Two points 60s apart with 5°C rise → slope = 5 °C/min
         pts = [(0.0, 150.0), (60.0, 155.0)]
         assert self._slope(pts) == pytest.approx(5.0, rel=1e-4)
 
@@ -117,10 +111,6 @@ class TestLeastSquaresSlope:
         pts = [(5.0, 150.0), (5.0, 160.0)]
         assert self._slope(pts) == 0.0
 
-
-# ---------------------------------------------------------------------------
-# status()
-# ---------------------------------------------------------------------------
 
 class TestStatus:
     async def test_initial_not_connected(self, manager):
@@ -168,10 +158,6 @@ class TestStatus:
         assert s["error"] is not None
 
 
-# ---------------------------------------------------------------------------
-# connect()
-# ---------------------------------------------------------------------------
-
 class TestConnect:
     async def test_unknown_key_raises_value_error(self, manager):
         with pytest.raises(ValueError, match="알 수 없는 로스터"):
@@ -180,7 +166,6 @@ class TestConnect:
     async def test_connect_exc_stored_not_raised(self, manager):
         fake = FakeAdapter(connect_exc=OSError("No such file or directory"))
         with patch("manager.make_adapter", return_value=fake):
-            # Must NOT raise
             await manager.connect("virtual", {})
         assert manager._error is not None
         assert manager._connected is False
@@ -198,19 +183,13 @@ class TestConnect:
         fake = FakeAdapter(readings=[make_reading(bt=150.0), make_reading(bt=155.0)])
         with patch("manager.make_adapter", return_value=fake):
             await manager.connect("virtual", {})
-        # Manually add to window to simulate prior data
         manager._ror_window.append((time.monotonic(), 150.0))
 
         fake2 = FakeAdapter(readings=[make_reading(bt=160.0)])
         with patch("manager.make_adapter", return_value=fake2):
             await manager.connect("virtual", {})
-        # Window should have been cleared on reconnect (no warmup read)
         assert len(manager._ror_window) == 0
 
-
-# ---------------------------------------------------------------------------
-# read_temperatures()
-# ---------------------------------------------------------------------------
 
 class TestReadTemperatures:
     @pytest.mark.parametrize("missing", [-1.0, float("nan"), float("inf")])
@@ -501,7 +480,7 @@ class TestReadTemperatures:
             await manager.connect("virtual", {})
         assert manager._connected is True
 
-        await manager.read_temperatures()  # RuntimeError from FakeAdapter
+        await manager.read_temperatures()
         assert manager._connected is False
 
     async def test_read_failure_spawns_reconnect_task(self, manager):
@@ -511,7 +490,6 @@ class TestReadTemperatures:
 
         await manager.read_temperatures()
         assert manager._reconnect_task is not None
-        # Cancel immediately so teardown is clean
         manager._reconnect_task.cancel()
         try:
             await manager._reconnect_task
@@ -529,10 +507,6 @@ class TestReadTemperatures:
         assert result["drum"] == pytest.approx(80.0, abs=0.5)
 
 
-# ---------------------------------------------------------------------------
-# RoR accumulation
-# ---------------------------------------------------------------------------
-
 class TestRorAccumulation:
     async def _connected_manager(self, manager, readings):
         fake = FakeAdapter(readings=readings)
@@ -547,7 +521,6 @@ class TestRorAccumulation:
             await manager.connect("virtual", {})
         # After warmup there's 1 point; one more read makes 2
         await manager.read_temperatures()
-        # With 2 EMA-smoothed points we get a slope, but it should be finite
         ror = manager._compute_ror()
         assert isinstance(ror, float)
 
@@ -566,26 +539,19 @@ class TestRorAccumulation:
     async def test_window_trims_old_points(self, manager):
         t0 = 0.0
         warmup = make_reading(bt=150.0, ts=t0)
-        # Feed readings spanning >30s
         readings = [make_reading(bt=150.0 + i * 0.5, ts=t0 + i * 5.0) for i in range(1, 15)]
         fake = FakeAdapter(readings=[warmup] + readings)
         with patch("manager.make_adapter", return_value=fake):
-            # Patch monotonic so window trimming uses our fake timestamps
             manager._start_time = t0
             await manager.connect("virtual", {})
 
         for r in readings:
             manager._add_to_ror_window(r.timestamp, r.bt)
 
-        # All points with ts < (latest - 30) should be pruned
         latest_ts = readings[-1].timestamp
         for ts, _ in manager._ror_window:
             assert ts >= latest_ts - 30.0
 
-
-# ---------------------------------------------------------------------------
-# _reconnect_loop — infinite retry
-# ---------------------------------------------------------------------------
 
 class FlakyConnectAdapter:
     """connect가 fail_times번 실패한 뒤 성공하는 페이크."""
@@ -630,7 +596,7 @@ class TestInfiniteReconnect:
         await asyncio.wait_for(manager._reconnect_task, timeout=2.0)
 
         assert manager._connected is True
-        assert adapter.connect_call_count == 6  # 실패 5 + 성공 1
+        assert adapter.connect_call_count == 6
         assert manager._error is None
         assert manager._reconnect_attempt == 0
 
@@ -668,10 +634,6 @@ class TestInfiniteReconnect:
         assert getattr(adapter, "control_calls", []) == []
 
 
-# ---------------------------------------------------------------------------
-# TestReconnectStateReset — RoR/EMA cleared on successful auto-reconnect
-# ---------------------------------------------------------------------------
-
 class TestReconnectStateReset:
     async def test_ror_state_cleared_on_successful_reconnect(self, manager, monkeypatch):
         """재연결 성공 시 RoR 윈도우와 EMA 상태를 초기화해야 한다.
@@ -682,14 +644,13 @@ class TestReconnectStateReset:
         import config
         monkeypatch.setattr(config, "RECONNECT_BACKOFFS", [0.01])
 
-        adapter = FlakyConnectAdapter(fail_times=0)  # 즉시 성공
+        adapter = FlakyConnectAdapter(fail_times=0)
         manager._adapter = adapter
         manager._connected = False
         manager._roaster_key = "test"
         manager._protocol = "virtual"
         manager._merged_params = {}
 
-        # Populate stale RoR state spanning the disconnect gap
         t = time.monotonic()
         manager._ror_window.append((t - 20.0, 150.0))
         manager._ror_window.append((t - 10.0, 155.0))
@@ -713,10 +674,6 @@ class TestReconnectStateReset:
         assert manager._ror_warmup == config.ROR_WARMUP_READS, "RoR warmup이 재설정되어야 한다"
 
 
-# ---------------------------------------------------------------------------
-# TestManagerStaleData
-# ---------------------------------------------------------------------------
-
 class TestManagerStaleData:
     async def _connect_with(self, manager, adapter):
         """레지스트리를 거치지 않고 어댑터를 직접 주입해 연결 상태를 만든다."""
@@ -738,9 +695,8 @@ class TestManagerStaleData:
             data = await manager.read_temperatures()
             assert data["stale"] is True, f"{i + 1}번째 실패에서 stale 유지돼야 함"
             assert data["bt"] == 180.0
-            assert manager._connected is True  # 아직 연결 유지
+            assert manager._connected is True
 
-        # 4번째 실패 → 기존 에러 경로 (null + 재연결 트리거)
         data = await manager.read_temperatures()
         assert data["bt"] is None
         assert manager._connected is False
@@ -750,9 +706,9 @@ class TestManagerStaleData:
     async def test_success_resets_error_counter(self, manager):
         adapter = FakeAdapter(readings=[make_reading(bt=180.0)])  # 1회 성공 후 소진
         await self._connect_with(manager, adapter)
-        await manager.read_temperatures()           # 성공
-        await manager.read_temperatures()           # 실패 1 (stale)
-        adapter._readings.append(make_reading(bt=181.0))  # 다시 성공 가능
+        await manager.read_temperatures()
+        await manager.read_temperatures()
+        adapter._readings.append(make_reading(bt=181.0))
         data = await manager.read_temperatures()
         assert data["stale"] is False
         assert manager._consecutive_errors == 0
@@ -795,19 +751,15 @@ class TestManagerStaleData:
         await self._connect_with(manager, adapter)
         manager._protocol = "modbus"
         manager._merged_params = {"mode": "rtu"}
-        await manager.read_temperatures()  # 성공 → _last_good 세팅
+        await manager.read_temperatures()
         for _ in range(config.STALE_TOLERANCE_READS):
-            await manager.read_temperatures()  # stale 소진
-        data = await manager.read_temperatures()  # 최종 실패 → disconnect
+            await manager.read_temperatures()
+        data = await manager.read_temperatures()
         assert data["bt"] is None
         assert "연결 방식(RTU/ASCII)" not in manager._error
         if manager._reconnect_task is not None:
             manager._reconnect_task.cancel()
 
-
-# ---------------------------------------------------------------------------
-# BT 유효성 검증 — 어댑터가 예외 대신 센티넬을 반환하는 silent fail (H1)
-# ---------------------------------------------------------------------------
 
 class TestBtValidation:
     async def _connect_with(self, manager, adapter):
@@ -839,7 +791,7 @@ class TestBtValidation:
         adapter = FakeAdapter(readings=readings)
         await self._connect_with(manager, adapter)
 
-        await manager.read_temperatures()  # 정상 1회
+        await manager.read_temperatures()
         for _ in range(config.STALE_TOLERANCE_READS):
             assert (await manager.read_temperatures())["stale"] is True
 
@@ -894,10 +846,6 @@ class TestBtValidation:
         if manager._reconnect_task is not None:
             manager._reconnect_task.cancel()
 
-
-# ---------------------------------------------------------------------------
-# read 타임아웃 (H7) / disconnect 경합 (H4)
-# ---------------------------------------------------------------------------
 
 class HangingAdapter:
     """read()가 영원히 끝나지 않는 어댑터."""
@@ -993,7 +941,7 @@ class TestDisconnectRace:
         manager._connected = True
         manager._protocol = "virtual"
         manager._merged_params = {"write_map": {"heater": {"min": 0, "max": 100}}}
-        assert await manager.control(heater=50) == {}  # 예외가 새어나오지 않아야 한다
+        assert await manager.control(heater=50) == {}
 
     async def test_control_success_after_disconnect_does_not_restore_setpoint(self, manager):
         started = asyncio.Event()
@@ -1063,10 +1011,6 @@ class TestDisconnectRace:
         assert kwargs["data"]["roles"] == ["heater"]
         assert "47" not in repr(kwargs["data"])
 
-
-# ---------------------------------------------------------------------------
-# TestConnectCancellation (#208) — disconnect가 진행 중인 연결 시도를 취소한다
-# ---------------------------------------------------------------------------
 
 class TestConnectCancellation:
     async def _start_gated_connect(self, manager, fake):
@@ -1150,14 +1094,10 @@ class TestConnectCancellation:
         task = await self._start_gated_connect(manager, fake)
 
         await asyncio.wait_for(manager.disconnect(), timeout=0.5)
-        await asyncio.wait_for(manager.disconnect(), timeout=0.5)  # 2연타 no-op
+        await asyncio.wait_for(manager.disconnect(), timeout=0.5)
         await asyncio.wait_for(task, timeout=1.0)
         assert manager._adapter is None
 
-
-# ---------------------------------------------------------------------------
-# enter_standby lock + connected guard (#213-3)
-# ---------------------------------------------------------------------------
 
 class TestEnterStandby:
     async def test_enter_standby_no_adapter_does_not_raise(self, manager):
@@ -1215,10 +1155,6 @@ class TestEnterStandby:
         assert called.is_set()
 
 
-# ---------------------------------------------------------------------------
-# _capture_hardware_error once=
-# ---------------------------------------------------------------------------
-
 class TestHardwareAlertDedupe:
     async def test_once_emits_first_then_breadcrumbs(self, manager):
         exc = OSError("PLC unreachable")
@@ -1234,14 +1170,21 @@ class TestHardwareAlertDedupe:
         assert breadcrumb.call_count == 1
         assert "duplicate suppressed" in breadcrumb.call_args.kwargs["message"]
 
-    async def test_once_false_always_emits(self, manager):
+    async def test_once_false_emits_again_after_duplicate_window(self, manager, monkeypatch):
+        import sentry_config
+        now = [0.0]
+        monkeypatch.setattr(sentry_config.DUPLICATES, "_clock", lambda: now[0])
         exc = OSError("PLC unreachable")
         scope = MagicMock()
         with patch("manager.sentry_sdk.new_scope") as new_scope:
             new_scope.return_value.__enter__.return_value = scope
             manager._capture_hardware_error(exc, "connect_failed")
             manager._capture_hardware_error(exc, "connect_failed")
+            assert scope.capture_exception.call_count == 1
+            now[0] = sentry_config.DUPLICATE_WINDOW_S
+            manager._capture_hardware_error(exc, "connect_failed")
         assert scope.capture_exception.call_count == 2
+        scope.set_extra.assert_any_call("duplicates_suppressed", 1)
 
     async def test_disconnect_clears_sent_alerts(self, manager):
         manager._hw_alerts_sent.add("control_write_failed")
@@ -1282,11 +1225,6 @@ class TestHardwareAlertDedupe:
         dumped = repr(scope.set_context.call_args_list)
         assert "10.0.0.2" not in dumped
         assert "COM3" not in dumped
-
-
-# ---------------------------------------------------------------------------
-# slow_sensor_read — reads that keep outlasting the poll interval
-# ---------------------------------------------------------------------------
 
 
 class SlowAdapter(FakeAdapter):

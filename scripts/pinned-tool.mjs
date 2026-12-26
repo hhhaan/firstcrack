@@ -1,4 +1,3 @@
-// Download a sha256-pinned binary into ~/.cache/fc-desktop and return its path.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { accessSync, constants, realpathSync, statSync } from 'node:fs';

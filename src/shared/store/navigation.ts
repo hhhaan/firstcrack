@@ -4,7 +4,6 @@ import { create } from 'zustand';
 import { useAuthStore } from './auth';
 import { useWorkspaceStore } from './workspace';
 
-/** A History batch opened from a profile. Back returns to that profile. */
 export type HistoryFocus = { sessionId: string; profileId: string };
 export type RoastSummaryRequest = { ownerId: string; sessionId: string };
 
@@ -84,7 +83,6 @@ export const bindNavigationIdentity = () => {
 
 const PRODUCTION_VIEWS: readonly View[] = ['beans', 'schedule', 'pricing'];
 
-/** The view on screen. A production view without the entitlement shows the dashboard. */
 export const useActiveView = (): View => {
     const requested = useNavigationStore((state) => state.view);
     const canUseProductionTools = useFeature(FEATURE.productionTools);

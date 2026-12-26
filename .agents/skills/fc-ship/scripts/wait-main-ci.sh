@@ -3,6 +3,8 @@
 # Prints one stdout line: "DONE: ..." or "FAILED: ...". Diagnostics go to the log file.
 set -u
 SHA=${1:-$(git rev-parse HEAD)}
+# A release bump commit skips CI; wait on the parent whose checks it borrows.
+SHA=$(node scripts/release-commit.mjs "$SHA") || exit 1
 LOG=${TMPDIR:-/tmp}/fc-ship-wait-${SHA}.log
 : >"$LOG"
 

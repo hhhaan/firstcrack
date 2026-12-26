@@ -21,7 +21,6 @@ describe('reorderByIds', () => {
         expect(result.find((r) => r.id === 'b')?.order_index).toBe(1);
         expect(result.find((r) => r.id === 'a')?.order_index).toBe(2);
         expect(result.find((r) => r.id === 'other-day')?.order_index).toBe(1);
-        // 반복 행(order 0)이 항상 먼저
         expect(result[0].id).toBe('rule-1:d');
     });
 });

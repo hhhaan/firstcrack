@@ -28,7 +28,6 @@ describe('inventory chain integration', () => {
         const lineId = 'line-1';
         const packageOpId = 'pack-op-1';
 
-        // green purchase 10kg
         applyBeanEvents(ledger, [{ bean_id: BEAN, delta_grams: 10_000, event_type: 'purchase', reference_id: null }]);
 
         // roast save (server save_roast_op): green −5kg + bulk inbound 4.2kg measured
@@ -44,7 +43,6 @@ describe('inventory chain integration', () => {
             },
         ]);
 
-        // package 10 bags × 250g
         const { productEvents, roastedEvents } = buildPackagingEvents({
             userId: USER,
             productId: PRODUCT,
@@ -56,7 +54,6 @@ describe('inventory chain integration', () => {
         });
         applyPackagingOp(ledger, productEvents, roastedEvents);
 
-        // fulfill 4 units (order_line ref)
         applyProductEvents(ledger, [
             {
                 product_id: PRODUCT,
@@ -67,7 +64,7 @@ describe('inventory chain integration', () => {
         ]);
 
         expect(sumBeanGrams(ledger, BEAN)).toBe(5000);
-        expect(sumRoastedGrams(ledger, { beanId: BEAN })).toBe(4200 - 10 * NET_G); // 1700
+        expect(sumRoastedGrams(ledger, { beanId: BEAN })).toBe(4200 - 10 * NET_G);
         expect(sumProductUnits(ledger, PRODUCT)).toBe(10 - 4);
         expect(ledger.bean.some((e) => e.event_type === 'roast')).toBe(true);
         expect(ledger.roasted.some((e) => e.event_type === 'packaging')).toBe(true);

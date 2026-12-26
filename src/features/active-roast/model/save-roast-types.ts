@@ -13,7 +13,6 @@ export type SyncRoastCurve = (input: {
     bbpRequired: boolean;
 }) => Promise<unknown>;
 
-/** Form fields required to persist a completed roast (matches summary modal). */
 export type SaveRoastFormData = {
     notes: string;
     batchName?: string | null;
@@ -21,7 +20,6 @@ export type SaveRoastFormData = {
     weightGrams: number;
     /** Measured roasted output, in kg. 0/undefined = not weighed. */
     outputWeightKg?: number;
-    /** Whole-bean / ground color text. Blank = not measured; editable later in History. */
     colorWhole?: string;
     colorGround?: string;
     roastLevel: string | null;
@@ -32,7 +30,6 @@ export type SaveRoastFormData = {
      * Stored on session.bean_label; never creates beans rows or stock events.
      */
     beanLabel?: string | null;
-    /** resolved handoff for ad-hoc schedule link (from day batches) */
     linkedBatch?: PlanBatchHandoff | null;
     linkedBatchId?: string | null;
     /** When true, server deducts green in the same TX as session save (C1). */

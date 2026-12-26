@@ -46,7 +46,6 @@ const STARTER_OVER_5KG_ROASTER_KEYS = new Set([
     'loring_smart_roast_auto',
 ]);
 
-/** Every key a Starter account cannot record from. */
 export const STARTER_BLOCKED_ROASTER_KEYS: readonly string[] = [
     ...ENTERPRISE_ONLY_ROASTER_KEYS,
     ...STARTER_OVER_5KG_ROASTER_KEYS,
@@ -61,6 +60,12 @@ export const roasterLock = (roasterKey: string, plan: string | null | undefined)
     if (plan === 'starter' && STARTER_OVER_5KG_ROASTER_KEYS.has(roasterKey)) return 'starter_capacity';
     return null;
 };
+
+/** The lock of a saved or imported machine. An import that kept its own addresses is locked by its model. */
+export const machineLock = (
+    machine: { roasterKey: string; planRoasterKey?: string },
+    plan: string | null | undefined,
+): RoasterLock | null => roasterLock(machine.planRoasterKey ?? machine.roasterKey, plan);
 
 export const canConnectRoaster = (roasterKey: string, plan: string | null | undefined): boolean =>
     roasterLock(roasterKey, plan) === null;

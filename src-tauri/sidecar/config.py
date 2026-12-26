@@ -9,7 +9,7 @@ config.py — 사이드카 전역 상수.
 # RoR·ET RoR EMA는 화면 설정이다. 기본 강도 0은 α 1(구간 안의 센서값).
 BT_DISPLAY_ALPHA_MIN = 0.08
 BT_DISPLAY_ALPHA_MAX = 1.0  # 1이면 표시값이 그 샘플의 센서값과 같다
-ROR_WINDOW_SECS = 30.0     # RoR 최소제곱 슬라이딩 윈도우 길이
+ROR_WINDOW_SECS = 30.0
 ROR_WARMUP_READS = 3       # 연결/Charge 후 RoR 표시 억제 BT 측정 횟수
 MEASUREMENT_ALGORITHM_VERSION = "ema-least-squares-v2"  # 계산 방식 변경 시 버전도 변경
 
@@ -39,7 +39,6 @@ READ_TIMEOUT = 3.0
 BT_VALID_MIN_C = 0.0
 BT_VALID_MAX_C = 400.0
 
-# ── 프로토콜 타이밍 (Artisan 공식 값) ───────────────────────────────────
 MODBUS_TCP_TIMEOUT = 0.25       # min(delay/2000, 0.4), delay=500ms 기준
 MODBUS_RTU_TIMEOUT = 0.3        # 시리얼 응답 지연 여유
 MODBUS_RTU_CONNECT_DELAY = 0.5  # modbus_serial_connect_delay
@@ -68,7 +67,7 @@ S7_CONTROL_SESSION_WAIT_S = 0.4  # 원격 허용 대기. 읽기 락 상한(아�
 S7_IO_LOCK_TIMEOUT_S = 0.5        # 읽기/쓰기 락 획득 상한 — 실패 = 읽기 실패로 승격
 S7_TEARDOWN_LOCK_TIMEOUT_S = 3.0  # connect 바인딩/disconnect 락 상한(최악 read보다 커야 함)
 # 관계식: 마지막 시도는 예산 만료 직전에 시작될 수 있으므로
-#   최악 = S7_READ_BUDGET_S + S7_MIN_REQUEST_INTERVAL + S7_RECV_TIMEOUT_MS/1000
+#   최악의 경우는 S7_READ_BUDGET_S + S7_MIN_REQUEST_INTERVAL + S7_RECV_TIMEOUT_MS/1000
 #        = 2.0 + 0.04 + 0.5 = 2.54s < READ_TIMEOUT(3.0)
 # 여유 0.46s가 좀비 방지 마진이다. 어느 값을 손대든 이 부등식을 먼저 확인할 것.
 

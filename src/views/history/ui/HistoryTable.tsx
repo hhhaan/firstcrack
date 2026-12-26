@@ -23,12 +23,8 @@ import { useTranslation } from 'react-i18next';
 import { HISTORY_COLUMN_LABEL_KEYS, type HistoryColumnId, useHistoryColumns } from '../model/history-columns';
 import { ColorCell, LevelCell, TitleCell } from './HistoryInlineCells';
 
-// ── Constants ──
-
 const SELECT_COL_PX = 36;
-const checkboxCls = 'h-3.5 w-3.5 cursor-pointer accent-(--color-primary)';
-
-// ── Types ──
+const checkboxCls = 'h-3.5 w-3.5 cursor-pointer';
 
 export type SortKey = 'date' | 'bean' | 'duration' | 'drop' | 'level' | 'profile' | 'weight';
 
@@ -151,8 +147,6 @@ const columnsFor = (unit: TemperatureUnit, prefixes: BatchPrefixes, daily: Batch
     },
 ];
 
-// ── SortIcon ──
-
 type SortIconProps = {
     col: SortKey;
     sortKey: SortKey;
@@ -169,8 +163,6 @@ function SortIcon({ col, sortKey, sortAsc }: SortIconProps): ReactNode {
         <ChevronDown size={11} strokeWidth={2.5} color="var(--color-primary)" />
     );
 }
-
-// ── HistoryTable ──
 
 interface HistoryTableProps {
     sessions: RoastSessionWithRelations[];

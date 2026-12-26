@@ -66,7 +66,6 @@ def test_giesen_w45a_w60a_matches_artisan_host_and_control_capabilities() -> Non
     assert entry["default_params"]["host"] == "172.30.30.90"
     assert set(entry["capabilities"]) >= {"heater", "fan", "drum"}
     roles = _role_map(entry["default_params"]["channels"])
-    # 읽기 맵 — Artisan W60A-class 텔레메트리
     assert (roles["BT"]["db"], roles["BT"]["offset"]) == (3, 116)
     assert (roles["ET"]["db"], roles["ET"]["offset"]) == (3, 112)
     assert (roles["heater"]["db"], roles["heater"]["offset"]) == (2, 48)

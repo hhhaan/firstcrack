@@ -16,10 +16,11 @@ const CHARGE_MAX_GRAMS = MAX_BATCH_WEIGHT_KG * 1000;
 
 const inputCls = (invalid: boolean) =>
     `h-8 w-full min-w-0 rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
-        invalid ? 'border-danger' : 'border-border-subtle focus-visible:border-secondary'
+        invalid
+            ? 'border-danger'
+            : 'border-border-subtle focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring'
     }`;
 
-/** Empty → null. Out of range or not a number → undefined (reject). One decimal place. */
 const parseDecimal = (raw: string, min: number, max: number): number | null | undefined => {
     const trimmed = raw.trim();
     if (trimmed === '') return null;

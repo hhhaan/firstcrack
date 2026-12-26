@@ -24,7 +24,6 @@ export const normalizeDayBatchPrefix = (value: unknown): string => cleanPrefix(v
 
 export type BatchPrefixes = { profile: string; total: string; day: string };
 
-/** The three prefixes as stored in roast settings. */
 export const batchPrefixes = (settings: {
     profileBatchPrefix: string;
     totalBatchPrefix: string;
@@ -51,7 +50,6 @@ export const normalizeBatchTitleDaily = (value: unknown): BatchTitleDaily =>
           ? (value as BatchTitleDaily)
           : 'none';
 
-/** Day and profile parts are separate checkboxes stored as one mode; none checked is 'none'. */
 export const batchTitleDailyMode = (day: boolean, profile: boolean): BatchTitleDaily =>
     day && profile ? 'both' : day ? 'day' : profile ? 'profile' : 'none';
 
@@ -81,7 +79,6 @@ export const sessionBatchNumberLabel = (
     session: Pick<RoastSession, 'profile_batch_number' | 'total_batch_number'> &
         Partial<Pick<RoastSession, 'day_batch_number' | 'day_profile_batch_number'>>,
     prefixes: Partial<BatchPrefixes> = {},
-    /** The daily mark is opt-in on screen as in the title. */
     daily: BatchTitleDaily = 'none',
 ): string | null =>
     [

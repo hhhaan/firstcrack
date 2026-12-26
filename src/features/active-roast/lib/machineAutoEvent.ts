@@ -1,12 +1,8 @@
-/** Loring Smart Roast Auto. Artisan input6 discrete 284, bit 0. */
-export const LORING_SMART_ROAST_AUTO = 'loring_smart_roast_auto';
-/** Loring presets and their simulator read the same 284 bit. */
-const LORING_AUTO_BIT_KEYS: ReadonlySet<string> = new Set([
-    'loring_smart_roast',
-    LORING_SMART_ROAST_AUTO,
-    'virtual_loring_smart_roast',
-]);
-export const isMachineAutoRoaster = (key: string | null | undefined) => key != null && LORING_AUTO_BIT_KEYS.has(key);
+import { ROASTER_REGISTRY } from '@entities/machine';
+
+/** The preset declares that its `auto_status` bit marks Charge and Drop (Loring, `auto_bit` in roaster_registry.py). */
+export const isMachineAutoRoaster = (key: string | null | undefined) =>
+    key != null && ROASTER_REGISTRY[key]?.auto_bit === true;
 
 export type MachineAutoDecision = {
     event: 'charge' | 'drop' | null;

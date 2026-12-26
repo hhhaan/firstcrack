@@ -306,10 +306,6 @@ class TestIoSerialization:
             )
 
 
-# ---------------------------------------------------------------------------
-# TestReadBudget (#209) — 읽기 전체를 벽시계 예산으로 묶는다
-# ---------------------------------------------------------------------------
-
 def _recv_s() -> float:
     return config.S7_RECV_TIMEOUT_MS / 1000.0
 
@@ -387,7 +383,7 @@ class TestReadBudget:
 
     async def test_retry_preserved_when_budget_allows(self, adapter):
         """예산에 여유가 있으면 Artisan 기준 retry 1회는 그대로 유지한다."""
-        adapter._plc.db_read.side_effect = RuntimeError("boom")  # 즉시 실패
+        adapter._plc.db_read.side_effect = RuntimeError("boom")
         with pytest.raises(RuntimeError):
             await adapter.read()
         assert adapter._plc.db_read.call_count == 2  # 최초 + retry 1회
@@ -449,10 +445,6 @@ class TestBudgetRelation:
         assert config.S7_TEARDOWN_LOCK_TIMEOUT_S > worst - config.S7_IO_LOCK_TIMEOUT_S
 
 
-# ---------------------------------------------------------------------------
-# TestIoLockTimeout (#209) — 락 대기가 무한하지 않다
-# ---------------------------------------------------------------------------
-
 @pytest.mark.usefixtures("fast_s7_timing")
 class TestIoLockTimeout:
     async def test_read_gives_up_on_held_lock(self, adapter):
@@ -499,10 +491,6 @@ class TestIoLockTimeout:
             await adapter.read()
         assert time.monotonic() - t0 < 0.2
 
-
-# ---------------------------------------------------------------------------
-# TestPlcRebind (#209 + #208) — 바인딩은 락 안에서, 취소된 세션은 버린다
-# ---------------------------------------------------------------------------
 
 class TestPlcRebind:
     async def test_cancelled_connect_waits_for_cpu_check_before_destroy(self):
@@ -671,6 +659,22 @@ def test_fahrenheit_scale_and_compensation(adapter):
     }
     adapter._plc.db_read.return_value = _int_bytes(2120)
     assert adapter._read_channel_sync(channel, adapter._plc) == 101.0
+
+
+def test_multiplier_and_raw_offset_apply_before_fahrenheit(adapter):
+    # The same rule as Modbus: (raw / 10^div - raw_offset) / multiplier, then °F → °C.
+    channel = {
+        "role": "BT", "db": 2, "offset": 20, "type": 0, "div": 1, "mode": "F",
+        "multiplier": 0.5, "raw_offset": 6.0,
+    }
+    adapter._plc.db_read.return_value = _int_bytes(1120)
+    assert adapter._read_channel_sync(channel, adapter._plc) == 100.0
+
+
+@pytest.mark.parametrize("scaling", [{"multiplier": 0}, {"multiplier": "2"}, {"raw_offset": float("nan")}])
+def test_invalid_scaling_fails_construction(scaling):
+    with pytest.raises(ValueError, match="multiplier"):
+        S7Adapter(channels=[{"role": "BT", "db": 1, "offset": 0, **scaling}])
 
 
 def test_core_precision_is_opt_in(adapter):

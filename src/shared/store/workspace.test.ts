@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveWorkspaceOwnerId } from './workspace';
 
-// TDD red: workspace.ts 구현 전. 계약: null=본인, 멤버십에 없는 id(제거됨)=본인 폴백.
 describe('resolveWorkspaceOwnerId', () => {
     const me = 'user-me';
     const other = 'owner-a';

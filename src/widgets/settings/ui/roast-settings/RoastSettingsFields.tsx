@@ -12,7 +12,7 @@ type BooleanSettingKey = {
 export type RoastCheckOption = {
     key: BooleanSettingKey;
     labelKey: string;
-    descKey: string;
+    descKey?: string;
 };
 export const RoastCheckRows = ({ options }: { options: readonly RoastCheckOption[] }) => {
     const { t } = useTranslation();
@@ -23,13 +23,13 @@ export const RoastCheckRows = ({ options }: { options: readonly RoastCheckOption
             type="checkbox"
             checked={roastSettings[key]}
             label={t(labelKey)}
-            description={t(descKey)}
+            description={descKey ? t(descKey) : undefined}
             onChange={() => updateRoastSettings({ [key]: !roastSettings[key] })}
         />
     ));
 };
 const numberInputWrapCls =
-    'flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-main-bg focus-within:border-secondary';
+    'flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-main-bg focus-within:border-focus focus-within:ring-3 focus-within:ring-focus-ring';
 
 export const NumberInput = ({
     id,
@@ -56,7 +56,6 @@ export const NumberInput = ({
     step?: number;
     disabled?: boolean;
 }) => {
-    // null = show the stored value; a string = what the user is typing.
     const [draft, setDraft] = useState<string | null>(null);
 
     const clamp = (n: number) => {

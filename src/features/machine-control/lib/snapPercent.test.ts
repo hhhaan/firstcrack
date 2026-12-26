@@ -17,11 +17,13 @@ describe('snapPercent', () => {
 });
 
 describe('stepPercent', () => {
-    it('±5 후 5%로 스냅한다', () => {
+    it('스냅 없이 정확히 ±5 이동한다', () => {
         expect(stepPercent(70, 5)).toBe(75);
         expect(stepPercent(70, -5)).toBe(65);
-        expect(stepPercent(73, 5)).toBe(80);
-        expect(stepPercent(73, -5)).toBe(70);
+        expect(stepPercent(73, 5)).toBe(78);
+        expect(stepPercent(73, -5)).toBe(68);
+        expect(stepPercent(43, 5, 40, 55)).toBe(48);
+        expect(stepPercent(178, 5, 0, 250)).toBe(183);
     });
 
     it('범위 끝에서 멈춘다', () => {

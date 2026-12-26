@@ -1,14 +1,8 @@
 import { format } from 'date-fns';
 import { Frequency, RRule } from 'rrule';
 
-/**
- * Recurrence interval types mapped to RFC 5545 FREQ values.
- */
 export type RecurrenceInterval = 'daily' | 'weekly' | 'biweekly' | 'monthly';
 
-/**
- * Map RecurrenceInterval to RRule Frequency.
- */
 const intervalToFreq: Record<RecurrenceInterval, Frequency> = {
     daily: Frequency.DAILY,
     weekly: Frequency.WEEKLY,
@@ -57,30 +51,22 @@ export function buildRRule(interval: RecurrenceInterval, options?: { until?: Dat
  * @returns Array of Date objects within the range
  */
 export function expandRRuleInRange(rruleStr: string, dtstart: Date, rangeStart: Date, rangeEnd: Date): Date[] {
-    const dtstartLocal = new Date(dtstart);
-    dtstartLocal.setHours(0, 0, 0, 0);
+    // rrule reads UTC fields, so expand in "floating" UTC: each local calendar date becomes
+    // UTC midnight of the same y/m/d. Passing local midnight directly anchors UTC+ zones on
+    // the previous day (monthly rules skip/duplicate days) and shifts weeks across DST.
+    const dtstartUtc = toFloatingUtc(dtstart);
 
-    // Clamp rangeStart to dtstart (no point expanding before the rule starts)
-    const from = dtstartLocal > rangeStart ? dtstartLocal : new Date(rangeStart);
-    from.setHours(0, 0, 0, 0);
+    const rangeStartUtc = toFloatingUtc(rangeStart);
+    const from = dtstartUtc > rangeStartUtc ? dtstartUtc : rangeStartUtc;
+    const to = toFloatingUtc(rangeEnd, 23, 59, 59, 999);
 
-    const to = new Date(rangeEnd);
-    to.setHours(23, 59, 59, 999);
-
-    const rule = rruleWithDtstart(rruleStr, dtstartLocal);
-    return rule.between(from, to, true).map((d) => {
-        const local = new Date(d);
-        local.setHours(0, 0, 0, 0);
-        return local;
-    });
+    const rule = rruleWithDtstart(rruleStr, dtstartUtc);
+    return rule.between(from, to, true).map((d) => new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 
-/**
- * Exception row from roast_plan_batches for a recurring rule.
- */
 export interface RecurrenceException {
     original_date: string; // The original recurrence date (ISO date string)
-    scheduled_date: string; // Actual date (may differ from original if moved)
+    scheduled_date: string;
     exception_type: 'modified' | 'cancelled';
     // Overrides: if 'modified', these fields replace the master's values
     batch_size_kg?: number;
@@ -94,12 +80,9 @@ export interface RecurrenceException {
     [key: string]: unknown;
 }
 
-/**
- * Merged recurrence instance — combines master rule data with any exception overrides.
- */
 export interface RecurrenceInstance {
     date: string; // ISO date string (yyyy-MM-dd)
-    originalDate: string; // The original recurrence date
+    originalDate: string;
     exceptionType: 'normal' | 'modified' | 'cancelled';
     exception?: RecurrenceException; // Only present if modified or cancelled
 }
@@ -118,7 +101,6 @@ export function mergeRecurrenceExceptions(
     expandedDates: Date[],
     exceptions: RecurrenceException[],
 ): RecurrenceInstance[] {
-    // Build exception map keyed by original_date
     const exceptionMap = new Map<string, RecurrenceException>();
     for (const ex of exceptions) {
         exceptionMap.set(ex.original_date, ex);
@@ -131,7 +113,6 @@ export function mergeRecurrenceExceptions(
         const ex = exceptionMap.get(dateStr);
 
         if (ex?.exception_type === 'cancelled') {
-            // Skip cancelled instances
             continue;
         }
 
@@ -149,7 +130,6 @@ export function mergeRecurrenceExceptions(
         if (ex.exception_type === 'modified') {
             const matched = result.find((r) => r.originalDate === ex.original_date);
             if (!matched) {
-                // This is a moved instance — include it with the scheduled_date
                 result.push({
                     date: ex.scheduled_date,
                     originalDate: ex.original_date,
@@ -160,20 +140,15 @@ export function mergeRecurrenceExceptions(
         }
     }
 
-    // Sort by date
     result.sort((a, b) => a.date.localeCompare(b.date));
 
     return result;
 }
 
-/**
- * Format a Date to yyyy-MM-dd in local timezone.
- */
 export function formatDateLocal(d: Date): string {
     return format(d, 'yyyy-MM-dd');
 }
 
-/** Parse an RRULE string back to a RecurrenceInterval label (UI pre-fill). */
 export function parseRruleToInterval(rrule: string | null): RecurrenceInterval | null {
     if (!rrule) return null;
     if (rrule.includes('FREQ=DAILY')) return 'daily';
@@ -183,10 +158,14 @@ export function parseRruleToInterval(rrule: string | null): RecurrenceInterval |
     return null;
 }
 
-// ── Internal types ────────────────────────────────────────────────────────────
+/** Local calendar date of `d` as a UTC instant on the same y/m/d (rrule's floating time). */
+const toFloatingUtc = (d: Date, h = 0, m = 0, s = 0, ms = 0): Date =>
+    new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), h, m, s, ms));
 
 const rruleWithDtstart = (rruleStr: string, dtstart: Date): RRule => {
     const parsed = RRule.parseString(rruleStr);
+    // UNTIL is an absolute instant; keep "occurrences up to its local date" in floating time.
+    if (parsed.until) parsed.until = toFloatingUtc(parsed.until, 23, 59, 59, 999);
     return new RRule({ ...parsed, dtstart });
 };
 

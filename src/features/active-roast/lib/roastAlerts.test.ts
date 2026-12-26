@@ -23,9 +23,7 @@ describe('evaluateRoastAlerts', () => {
 
     it('holds an active alert through hysteresis instead of chattering', () => {
         const input = { ror: 0.8, bt: 200, afterTurningPoint: true };
-        // 0.8 is above the 0 threshold — would not fire on its own...
         expect(evaluateRoastAlerts(input, T)).toEqual([]);
-        // ...but an already-active crash stays active until RoR recovers past the margin
         expect(evaluateRoastAlerts(input, T, ['ror-crash'])).toEqual(['ror-crash']);
         expect(evaluateRoastAlerts({ ...input, ror: 2 }, T, ['ror-crash'])).toEqual([]);
     });

@@ -1,4 +1,26 @@
 {
+    "src/App.tsx": {
+        "first-crack/hardcoded-color": {
+            "count": 3
+        },
+        "first-crack/no-static-inline-style": {
+            "count": 7
+        },
+        "first-crack/raw-button": {
+            "count": 3
+        },
+        "first-crack/raw-status-color": {
+            "count": 7
+        }
+    },
+    "src/entities/roast-profile/ui/ProfileDefaultBadge.tsx": {
+        "first-crack/hardcoded-color": {
+            "count": 3
+        },
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
     "src/features/active-roast/model/useGlobalDropShortcut.ts": {
         "react-hooks/set-state-in-effect": {
             "count": 1
@@ -14,8 +36,56 @@
             "count": 1
         }
     },
-    "src/features/adjust-stock/ui/AdjustStockModal.tsx": {
-        "react-hooks/set-state-in-effect": {
+    "src/features/active-roast/ui/RoastLog.tsx": {
+        "first-crack/no-static-inline-style": {
+            "count": 2
+        },
+        "first-crack/raw-button": {
+            "count": 2
+        }
+    },
+    "src/features/active-roast/ui/RoastLogEntryEditor.tsx": {
+        "first-crack/raw-button": {
+            "count": 3
+        }
+    },
+    "src/features/active-roast/ui/RoastNoteFields.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 1
+        },
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/features/active-roast/ui/RoastTempChart.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 4
+        },
+        "first-crack/no-static-inline-style": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 4
+        }
+    },
+    "src/features/active-roast/ui/SavedCurveLegend.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 1
+        }
+    },
+    "src/features/active-roast/ui/SpotlightTour.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 2
+        },
+        "first-crack/arbitrary-shadow": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 2
+        }
+    },
+    "src/features/adjust-stock/ui/InlineAdjustForm.tsx": {
+        "first-crack/no-tabular-nums": {
             "count": 1
         }
     },
@@ -29,7 +99,15 @@
             "count": 1
         }
     },
+    "src/features/export-history-pdf/ui/HistoryPdfDocument.tsx": {
+        "first-crack/hardcoded-color": {
+            "count": 5
+        }
+    },
     "src/features/machine-connection/model/useMachineSidecarConnection.ts": {
+        "first-crack/sentry-helper-only": {
+            "count": 1
+        },
         "react-hooks/set-state-in-effect": {
             "count": 1
         }
@@ -49,6 +127,116 @@
             "count": 3
         }
     },
+    "src/features/machine-control/ui/ChannelChip.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 4
+        },
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 3
+        }
+    },
+    "src/features/machine-control/ui/CollapsedControlStatus.tsx": {
+        "first-crack/raw-status-color": {
+            "count": 3
+        }
+    },
+    "src/features/machine-control/ui/DoorAutoControl.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 2
+        },
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 1
+        },
+        "first-crack/raw-status-color": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/ui/DoorCommandProbe.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 3
+        },
+        "first-crack/raw-button": {
+            "count": 2
+        }
+    },
+    "src/features/machine-control/ui/HeaterEventsEditor.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 2
+        },
+        "first-crack/raw-status-color": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/ui/HeaterEventsTable.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        },
+        "first-crack/raw-status-color": {
+            "count": 4
+        }
+    },
+    "src/features/machine-control/ui/HeaterScale.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 5
+        },
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 3
+        }
+    },
+    "src/features/machine-control/ui/MachineControlPanel.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/ui/ReheatControlPanel.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        },
+        "first-crack/raw-status-color": {
+            "count": 8
+        }
+    },
+    "src/features/machine-control/ui/ReheatExplainerDialog.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/ui/ReheatFields.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 2
+        }
+    },
+    "src/features/machine-control/ui/ReplayControlPanel.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 1
+        },
+        "first-crack/raw-status-color": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/ui/SetpointControl.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 3
+        },
+        "first-crack/hardcoded-color": {
+            "count": 1
+        }
+    },
     "src/features/map-channel-product/ui/LinkOrderLineModal.tsx": {
         "react-hooks/set-state-in-effect": {
             "count": 1
@@ -59,8 +247,71 @@
             "count": 1
         }
     },
+    "src/features/updater/lib/useUpdateChecker.ts": {
+        "first-crack/sentry-helper-only": {
+            "count": 1
+        }
+    },
+    "src/shared/lib/environmentReport.ts": {
+        "first-crack/sentry-helper-only": {
+            "count": 1
+        }
+    },
     "src/shared/lib/useShortcutCapture.ts": {
         "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/shared/ui/DangerDeleteConfirmModal.tsx": {
+        "first-crack/arbitrary-radius": {
+            "count": 1
+        }
+    },
+    "src/shared/ui/FirstEntry.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 2
+        }
+    },
+    "src/shared/ui/Inspector.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/shared/ui/LedgerHistory.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/shared/ui/Sparkline.tsx": {
+        "first-crack/hardcoded-color": {
+            "count": 1
+        }
+    },
+    "src/shared/ui/SuggestInput.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/shared/ui/modal-shell/ModalShell.tsx": {
+        "first-crack/hardcoded-color": {
+            "count": 1
+        }
+    },
+    "src/shared/ui/modal-shell/modalPanel.ts": {
+        "first-crack/arbitrary-radius": {
+            "count": 2
+        },
+        "first-crack/arbitrary-shadow": {
+            "count": 2
+        }
+    },
+    "src/shared/ui/popover/Popover.tsx": {
+        "first-crack/arbitrary-shadow": {
+            "count": 1
+        }
+    },
+    "src/shared/ui/table-styles.ts": {
+        "first-crack/no-tabular-nums": {
             "count": 1
         }
     },
@@ -74,18 +325,195 @@
             "count": 1
         }
     },
+    "src/views/active-roast/ui/BeanSourceMenu.tsx": {
+        "first-crack/arbitrary-shadow": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 2
+        }
+    },
+    "src/views/active-roast/ui/ChartLegend.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 1
+        }
+    },
+    "src/views/active-roast/ui/EndRoastModal.tsx": {
+        "first-crack/raw-button": {
+            "count": 2
+        }
+    },
+    "src/views/active-roast/ui/EventButtons.tsx": {
+        "first-crack/hardcoded-color": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/views/active-roast/ui/PlanBatchContinueModal.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 2
+        },
+        "first-crack/raw-button": {
+            "count": 3
+        },
+        "first-crack/raw-status-color": {
+            "count": 1
+        }
+    },
+    "src/views/active-roast/ui/ReadFeedback.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 2
+        },
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/views/active-roast/ui/ReadingsVisibility.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 2
+        }
+    },
+    "src/views/active-roast/ui/ReplayProfileChangeModal.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 2
+        }
+    },
+    "src/views/active-roast/ui/RoastHeader.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 2
+        },
+        "first-crack/raw-status-color": {
+            "count": 2
+        }
+    },
+    "src/views/active-roast/ui/RoastLogViewer.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 2
+        }
+    },
+    "src/views/active-roast/ui/RoastSidePanel.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 12
+        },
+        "first-crack/no-static-inline-style": {
+            "count": 1
+        },
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 5
+        }
+    },
+    "src/views/active-roast/ui/RoastSidePanelLayout.tsx": {
+        "first-crack/raw-button": {
+            "count": 2
+        }
+    },
     "src/views/active-roast/ui/RoastSummaryLiveStatus.tsx": {
         "react-hooks/set-state-in-effect": {
             "count": 1
         }
     },
+    "src/views/active-roast/ui/RoastSummaryModal.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 10
+        },
+        "first-crack/hardcoded-color": {
+            "count": 5
+        },
+        "first-crack/raw-button": {
+            "count": 3
+        },
+        "first-crack/raw-status-color": {
+            "count": 2
+        }
+    },
+    "src/views/active-roast/ui/RoastTitleEditor.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/views/active-roast/ui/TargetMenu.tsx": {
+        "first-crack/arbitrary-shadow": {
+            "count": 1
+        },
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 3
+        }
+    },
+    "src/views/bean/Beans.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/views/bean/ui/GreenSummary.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/views/bean/ui/RoastedDetail.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/views/cupping/ui/CuppingForms.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/views/cupping/ui/CuppingScoreList.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
     "src/views/history/History.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        },
         "react-hooks/set-state-in-effect": {
             "count": 1
         }
     },
     "src/views/history/ui/ExportXlsxModal.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        },
         "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/views/history/ui/HistoryImportModal.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/views/history/ui/HistoryInlineCells.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/views/history/ui/HistoryTable.tsx": {
+        "first-crack/no-static-inline-style": {
+            "count": 1
+        }
+    },
+    "src/views/history/ui/RecordTitleEditor.tsx": {
+        "first-crack/raw-button": {
             "count": 1
         }
     },
@@ -94,8 +522,60 @@
             "count": 1
         }
     },
+    "src/views/login/Login.tsx": {
+        "first-crack/raw-button": {
+            "count": 2
+        }
+    },
+    "src/views/login/ui/GoogleSignInButton.tsx": {
+        "first-crack/hardcoded-color": {
+            "count": 4
+        },
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/views/machines/Machines.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/views/machines/ui/MachineConnectionDetails.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/views/machines/ui/MachineExtraReadings.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/views/orders/ui/OrdersTab.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 2
+        },
+        "first-crack/raw-button": {
+            "count": 2
+        }
+    },
     "src/views/pricing/model/usePricingCalculator.ts": {
         "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/views/profiles/Profiles.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 1
+        },
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/views/schedule/MonthView.tsx": {
+        "first-crack/raw-button": {
             "count": 1
         }
     },
@@ -104,9 +584,75 @@
             "count": 5
         }
     },
+    "src/widgets/add-batch-modal/ui/BatchFormHeader.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/widgets/add-batch-modal/ui/BatchQuantityFields.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
     "src/widgets/add-batch-modal/ui/SearchableSelect.tsx": {
+        "first-crack/raw-button": {
+            "count": 3
+        },
         "react-hooks/set-state-in-effect": {
             "count": 1
+        }
+    },
+    "src/widgets/add-blend-modal/ui/BlendComponentRow.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/widgets/add-blend-modal/ui/BlendFields.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/widgets/add-machine-modal/lib/styles.ts": {
+        "first-crack/arbitrary-shadow": {
+            "count": 1
+        },
+        "first-crack/raw-status-color": {
+            "count": 1
+        }
+    },
+    "src/widgets/add-machine-modal/ui/ConfirmStepFooter.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/widgets/add-machine-modal/ui/ConnectionMethodSection.tsx": {
+        "first-crack/raw-button": {
+            "count": 3
+        }
+    },
+    "src/widgets/add-order-modal/ui/AddOrderModal.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/widgets/bean-detail/ui/BeanDeleteBlockedModal.tsx": {
+        "first-crack/arbitrary-radius": {
+            "count": 1
+        }
+    },
+    "src/widgets/bean-detail/ui/BeanDetail.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/widgets/bean-detail/ui/StockForms.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/widgets/blend-detail/ui/BlendDetail.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 2
         }
     },
     "src/widgets/complete-batch-modal/ui/CompleteBatchModal.tsx": {
@@ -114,13 +660,137 @@
             "count": 1
         }
     },
+    "src/widgets/cost-calculator/ui/CostBreakdown.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 2
+        }
+    },
+    "src/widgets/cost-calculator/ui/CostFlowStrip.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/widgets/cost-calculator/ui/MarginSlider.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 3
+        }
+    },
+    "src/widgets/cost-calculator/ui/PricingResultPanel.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 2
+        }
+    },
+    "src/widgets/cost-calculator/ui/PricingSection.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/widgets/history-reference/ui/HistoryReferencePicker.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/widgets/inventory-alert-banner/ui/InventoryAlertBanner.tsx": {
+        "first-crack/raw-button": {
+            "count": 2
+        }
+    },
+    "src/widgets/keyboard-shortcuts/ui/KeyboardShortcutsModal.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/widgets/new-profile-modal/ui/ProfileCurveSummary.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/widgets/new-profile-modal/ui/ProfileSessionPicker.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/widgets/products-table/ui/ProductDetail.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        }
+    },
+    "src/widgets/products-table/ui/ProductsTable.tsx": {
+        "first-crack/arbitrary-font-size": {
+            "count": 1
+        }
+    },
     "src/widgets/profile-detail/ui/ProfileDetail.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        },
         "react-hooks/set-state-in-effect": {
             "count": 1
         }
     },
+    "src/widgets/profile-detail/ui/ProfileReferenceBatches.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/widgets/session-compare/ui/CompareSidePanel.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/widgets/settings/ui/AccountProfileForm.tsx": {
+        "first-crack/no-tabular-nums": {
+            "count": 2
+        }
+    },
+    "src/widgets/settings/ui/CurveStyleSection.tsx": {
+        "first-crack/hardcoded-color": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/widgets/settings/ui/EventButtonSection.tsx": {
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/widgets/settings/ui/SettingsSidebar.tsx": {
+        "first-crack/arbitrary-radius": {
+            "count": 2
+        },
+        "first-crack/raw-button": {
+            "count": 2
+        }
+    },
     "src/widgets/sidebar/ui/Sidebar.tsx": {
+        "first-crack/arbitrary-radius": {
+            "count": 3
+        },
+        "first-crack/raw-button": {
+            "count": 4
+        },
         "no-restricted-globals": {
+            "count": 1
+        }
+    },
+    "src/widgets/sidebar/ui/SidebarNav.tsx": {
+        "first-crack/arbitrary-radius": {
+            "count": 1
+        },
+        "first-crack/raw-button": {
+            "count": 1
+        }
+    },
+    "src/widgets/theme-select-modal/ui/ThemeSelectModal.tsx": {
+        "first-crack/raw-button": {
             "count": 1
         }
     }

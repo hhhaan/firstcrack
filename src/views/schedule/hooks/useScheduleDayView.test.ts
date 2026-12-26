@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isRoastBlockingScheduleStart } from './useScheduleDayView';
 
-// Plan Day write flow tests moved to features/schedule/lib/plan-day-flow.test.ts
-
 describe('isRoastBlockingScheduleStart', () => {
     it('머신 연결(preheating/standby)과 idle은 허용', () => {
         expect(isRoastBlockingScheduleStart('idle')).toBe(false);

@@ -15,6 +15,7 @@ export {
     resolveUnitCost,
     sumGreenInventoryAssets,
 } from './lib/asset-value';
+export { depletionDays, runningBalances, USAGE_WINDOW_DAYS } from './lib/outlook';
 export {
     beanStockSummariesQuery,
     recomputeInventoryAlerts,
@@ -22,6 +23,7 @@ export {
     useBeanPurchaseCosts,
     useBeanStockEvents,
     useBeanStockSummaries,
-    useBeanStockSummary,
+    useBeanUsage,
     useInsertStockEvent,
+    useUndoStockEvent,
 } from './queries';

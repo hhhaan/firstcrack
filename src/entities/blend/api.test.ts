@@ -26,7 +26,6 @@ const fields = { name: 'House', description: null };
 
 const components = [{ bean_id: 'b1', ratio_pct: 100 }];
 
-/** Supabase builder: chainable methods + awaitable (Promise with methods). */
 function chainable(result: { data: unknown; error: unknown }): QueryChain & Promise<{ data: unknown; error: unknown }> {
     const resolved = Promise.resolve(result);
     const q = resolved as QueryChain & Promise<{ data: unknown; error: unknown }>;

@@ -20,7 +20,6 @@ const FAILED = new Set(['failed', 'unavailable']);
 
 const formatBt = (c: number, unit: 'C' | 'F') => String(Number(toDisplayTemp(c, unit).toFixed(BT_DECIMALS)));
 
-/** Automatic switch and target BT for one door. The engine lives in useReplayControl; this only edits. */
 export const DoorAutoControl = ({
     door,
     state,
@@ -75,7 +74,6 @@ export const DoorAutoControl = ({
                     value={draft ?? shown}
                     disabled={disabled}
                     onChange={(e) => {
-                        // Digits with at most one decimal place; anything else is not typed at all.
                         if (isOneDecimalDraft(e.target.value)) setDraft(e.target.value);
                     }}
                     onBlur={commit}

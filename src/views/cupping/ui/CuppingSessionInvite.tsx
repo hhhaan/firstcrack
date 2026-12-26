@@ -60,7 +60,6 @@ export const CuppingSessionInvite = ({
 
     return (
         <>
-            {/* Session = container; samples inside; one QR for the whole session */}
             <Card className="mb-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">

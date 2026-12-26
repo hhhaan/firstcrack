@@ -61,7 +61,6 @@ interface AuthActions {
     startOAuth: () => void;
     /** OAuth 실패/타임아웃 시 대기 상태 해제. 인자 없으면 조용히 취소(Cancel). */
     cancelOAuth: (error?: AuthErrorCode) => void;
-    /** 로그아웃 */
     signOut: () => Promise<void>;
 }
 

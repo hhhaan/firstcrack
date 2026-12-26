@@ -45,7 +45,6 @@ export const useRoastProfiles = (userId: string) => {
     return { ...profiles, batchCounters };
 };
 
-/** That day's saved counts, for the title preview. `day` null → not asked. */
 export const useRoastDayCounters = (userId: string, day: string | null) =>
     useQuery({
         queryKey: [...roastProfileKeys.all(userId), 'day_counters', day],
@@ -170,7 +169,6 @@ export const useSourceSessionEvents = (sessionId: string | null) =>
         staleTime: Infinity,
     });
 
-/** 실측 TSV 우선, 없으면 drop_temp/duration 기반 synthetic 곡선 반환 */
 export const useResolvedProfileCurve = (profile: RoastProfileWithSource | null) => {
     const tsvPath = profile ? resolveTsvPath(profile) : null;
     const { data: real = EMPTY_ARRAY, isLoading, isError } = useRoastProfileCurve(tsvPath);
@@ -195,8 +193,6 @@ export const useResolvedProfileCurve = (profile: RoastProfileWithSource | null) 
 };
 
 export type { RoastProfileWithSource };
-
-// ── Profile Bean History ──────────────────────────────────────────────────────
 
 export type BeanHistoryItem = {
     name: string;
@@ -227,8 +223,6 @@ export const useProfileBeanHistory = (profileId: string) =>
         enabled: !!profileId,
     });
 
-// ── Profile Consistency ──────────────────────────────────────────────────────
-
 export type ConsistencySessionRow = {
     drop_temp_celsius: number | null;
     duration_seconds: number | null;
@@ -236,7 +230,6 @@ export type ConsistencySessionRow = {
     roasted_at: string | null;
 };
 
-/** 최근 10개 완료 배치 메타 (newest first) — 일관성 통계용. 한도는 api 읽기에 있다. */
 export const useProfileConsistency = (profileId: string) =>
     useQuery({
         queryKey: roastProfileKeys.consistency(profileId),

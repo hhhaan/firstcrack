@@ -94,7 +94,6 @@ export type SecretsRotationSink = (rotated: ChannelSecrets) => Promise<void>;
 export interface ChannelAdapter {
     platform: Platform;
     capabilities: { webhooks: boolean; outboundDispatch: boolean };
-    /** Validate credentials against the live platform API. */
     testConnection(secrets: ChannelSecrets): Promise<TestConnectionResult>;
     /** Refresh short-lived tokens; return null if secrets are long-lived / unchanged. */
     refreshAuth(secrets: ChannelSecrets): Promise<ChannelSecrets | null>;

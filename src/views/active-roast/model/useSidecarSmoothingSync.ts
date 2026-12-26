@@ -7,7 +7,6 @@ type Smoothing = Pick<
     'rorSpanSec' | 'btSmoothing' | 'etSmoothing' | 'rorSmoothing' | 'etRorSmoothing'
 >;
 
-/** Sends the temperature smoothing settings to the sidecar on connect and on change. */
 export const useSidecarSmoothingSync = (
     sidecarConnected: boolean,
     { rorSpanSec, btSmoothing, etSmoothing, rorSmoothing, etRorSmoothing }: Smoothing,

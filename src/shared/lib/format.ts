@@ -1,6 +1,18 @@
 export const sanitizeDecimal = (v: string) => v.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
 
-/** Live elapsed clock: floor fractional seconds. 90.6 → "1:30" */
+/** Money field text while typing: "15500" → "15,500". `sanitizeDecimal` reads it back. */
+export const groupDecimal = (v: string): string => {
+    const [whole, fraction] = sanitizeDecimal(v).split('.');
+    const grouped = whole.replace(/\B(?=(\d{3})+$)/g, ',');
+    return fraction === undefined ? grouped : `${grouped}.${fraction}`;
+};
+
+/** Grams → "12.40", with a real minus sign. Pair with a kg unit. */
+export const formatKg = (grams: number): string => {
+    const text = (Math.abs(grams) / 1000).toFixed(2);
+    return grams < 0 && Number(text) !== 0 ? `−${text}` : text;
+};
+
 export const formatElapsed = (secs: number): string => {
     const m = Math.floor(secs / 60);
     const s = Math.floor(secs % 60);
@@ -10,7 +22,6 @@ export const formatElapsed = (secs: number): string => {
 /** History BBP sits before Charge; prefix minus instead of breaking m:ss math. */
 export const formatSignedElapsed = (secs: number): string => `${secs < 0 ? '-' : ''}${formatElapsed(Math.abs(secs))}`;
 
-/** Recorded duration: round fractional seconds; null → "—". 90.6 → "1:31" */
 export const formatDuration = (seconds: number | null): string => {
     if (seconds == null) return '—';
     const total = Math.round(seconds);
@@ -19,7 +30,6 @@ export const formatDuration = (seconds: number | null): string => {
     return `${m}:${String(s).padStart(2, '0')}`;
 };
 
-/** Format ISO → "YY-MM-DD" in the local calendar day (or '—' on null). */
 export const formatDateShort = (iso: string | null, timeZone?: string): string => {
     if (!iso) return '—';
     const d = new Date(iso);
@@ -60,7 +70,6 @@ export const formatAmount = (value: number, lang?: string): string => {
     return Math.round(value).toLocaleString(locale);
 };
 
-/** ko→₩, ja→¥, zh→¥, else→$ (USD fallback). */
 export const currencySymbol = (lang?: string): string => {
     const l = lang?.toLowerCase() ?? '';
     if (l.startsWith('ko')) return '₩';

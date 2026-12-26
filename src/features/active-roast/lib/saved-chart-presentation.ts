@@ -23,7 +23,6 @@ export const savedSensorChannels = (points: readonly SavedSensorPoint[], setting
         },
     ].filter((channel) => channel.visible);
 
-/** Do not reserve a control plot when every populated channel is hidden. */
 export const savedControlsVisible = (
     data: ControlData | undefined,
     settings: RoastSettings,

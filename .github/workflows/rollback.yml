@@ -18,6 +18,8 @@ name: Rollback release (R2 pointer)
 #   - copy that MSI onto releases/latest/First-Crack-Windows.msi
 #   - copy its DMG onto releases/latest/First-Crack-arm64.dmg when it exists.
 #     A missing DMG only warns, and the old alias stays.
+#   - the same for its Setup.exe and releases/latest/First-Crack-Setup.exe.
+#     Versions before the setup exe have none, so that alias keeps the newer build.
 #   - purge Cloudflare for latest.json only. Alias files are not purged.
 #   - verify the public latest.json version, then Slack.
 #
@@ -104,6 +106,13 @@ jobs:
           else
             echo "::warning::Optional landing asset missing: releases/${VERSION}/${DMG}"
           fi
+          SETUP="First-Crack-${VERSION}-Setup.exe"
+          if aws s3 ls "s3://${R2_BUCKET}/releases/${VERSION}/${SETUP}" \
+              --endpoint-url "$R2_ENDPOINT" --region auto >/dev/null 2>&1; then
+            echo "  OK (landing): $SETUP"
+          else
+            echo "::warning::releases/${VERSION}/${SETUP} is missing. releases/latest/First-Crack-Setup.exe keeps installing the newer build."
+          fi
 
       - name: Backup current latest.json
         env:
@@ -151,6 +160,7 @@ jobs:
           AARCH64_TAR_R2="First-Crack-${VERSION}-aarch64.app.tar.gz"
           WIN_MSI_R2="First-Crack-${VERSION}-x86_64.msi"
           AARCH64_DMG_R2="First-Crack-${VERSION}-aarch64.dmg"
+          WIN_SETUP_R2="First-Crack-${VERSION}-Setup.exe"
 
           jq --null-input \
             --arg version   "$VERSION" \
@@ -193,6 +203,10 @@ jobs:
             copy_obj "${DEST}/${AARCH64_DMG_R2}" "releases/latest/First-Crack-arm64.dmg" & pids="$pids $!"
           fi
           copy_obj "${DEST}/${WIN_MSI_R2}" "releases/latest/First-Crack-Windows.msi" & pids="$pids $!"
+          if aws s3 ls "s3://${R2_BUCKET}/${DEST}/${WIN_SETUP_R2}" \
+              --endpoint-url "$R2_ENDPOINT" --region auto >/dev/null 2>&1; then
+            copy_obj "${DEST}/${WIN_SETUP_R2}" "releases/latest/First-Crack-Setup.exe" & pids="$pids $!"
+          fi
 
           for pid in $pids; do wait "$pid" || fail=1; done
           if [ "$fail" -ne 0 ]; then
@@ -236,7 +250,7 @@ jobs:
           set -e
           # Same retry as publish (#215): a transient 5xx / purge propagation delay
           # must not report a successful pointer flip as "rollback FAILED".
-          retry() { # retry <attempts> <sleep_s> <cmd...>
+          retry() {
             local n=$1 s=$2; shift 2
             for i in $(seq 1 "$n"); do
               "$@" && return 0

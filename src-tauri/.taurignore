@@ -7,7 +7,7 @@ target/
 ../out/
 ../.next/
 
-# Tauri v2 자동 생성 파일 (모바일 등)
+# Tauri v2 자동 생성 파일
 gen/
 
 # 로그 및 임시 파일

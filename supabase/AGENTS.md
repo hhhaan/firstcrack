@@ -1,7 +1,6 @@
 # Supabase — agent handbook
 
 **Audience:** coding agents  
-**Date:** 2026-10-02  
 **Root rules:** project `AGENTS.md` (secrets, `pnpm types:gen`, no `VITE_*` secrets)
 
 ---
@@ -23,6 +22,7 @@ Schema lives in `supabase/migrations/`. Privileged network and secret handling l
 | `firstcrack-api` | Open API key `fcsk_live_…` (SHA-256 only in DB); disabled by default (`FIRSTCRACK_API_ENABLED`), `verify_jwt=false`; GET only, `Origin` → 403 | Public read REST `/v1/*` via `private.api_key_hit` then `private.api_read` (gateway LOGIN `FIRSTCRACK_API_DATABASE_URL`); curves from R2 with a read-only token | `functions/firstcrack-api/` (`CONTRACT.md`, `README.md`), `_shared/mcp-oauth/postgres.ts` |
 | `channel-connect` | user JWT | Validate Naver/Shopify creds; store connection + secrets (service role) | `functions/channel-connect/` |
 | `channel-disconnect` | user JWT | Delete connection (orders kept) | `functions/channel-disconnect/` |
+| `delete-account` | user JWT + typed email | Delete the caller's own account: R2 `profiles/{uid}/`, Storage `{uid}/` in every bucket, then the auth user (rows cascade). Refuses with 409 while a subscription runs or the caller owns a team with members. R2 token needs list and delete | `functions/delete-account/` |
 | `channel-products` | user JWT | List a connection's platform catalog for SKU mapping (#131); secrets stay server-side, Naver returns `[]` | `functions/channel-products/` |
 | `cafe24-oauth-start` | user JWT | Signed OAuth state → authorize URL | `functions/cafe24-oauth-start/` |
 | `cafe24-oauth-callback` | public redirect | Code exchange → connection + secrets | `functions/cafe24-oauth-callback/` |
@@ -30,17 +30,16 @@ Schema lives in `supabase/migrations/`. Privileged network and secret handling l
 | `order-webhook` | platform signature (**`verify_jwt = false` — deploy `--no-verify-jwt`**) | Push ingest; topic-routed, idempotent per `X-Shopify-Webhook-Id` | `functions/order-webhook/`, `_shared/webhook-auth.ts`, `_shared/channels/shopify-webhook.ts` |
 | `order-dispatch` | user JWT (+ workspace/org rules) | Mark shipped on platform; `order_dispatches`; takes the `order_sync_runs` run lock (`trigger='dispatch'`) | `functions/order-dispatch/`, `_shared/channels/run-lock.ts` |
 | `create-polar-checkout` | user JWT | Polar checkout URL | `functions/create-polar-checkout/` |
-| `polar-webhook` | Polar HMAC | **Only** path that mutates `subscriptions` / plan fields | `functions/polar-webhook/` |
+| `polar-webhook` | Polar HMAC | **Only** path that mutates `subscriptions` / plan fields; Slack payment notify; Sentry on error | `functions/polar-webhook/`, `_shared/slack.ts`, `_shared/sentry.ts` |
 | `notify-signup` | DB webhook secret | Slack new-user | `functions/notify-signup/`, `_shared/slack.ts` |
 | `notify-machine-incident` | first-party user JWT + verified workspace owner | Korean machine incident status; service-only durable claims/rate limits; separately provisioned server-only `MACHINE_SLACK_WEBHOOK_URL` to `#machine-alerts` (`C0CS2KJDA4W`) | `functions/notify-machine-incident/`, `../docs/agent/sentry.md` |
 | `notify-roast` | DB webhook secret | Slack on every completed roast save; asynchronous and nonblocking | `functions/notify-roast/`, `../docs/agent/roast-slack-notifications.md` |
-| `polar-webhook` | Polar HMAC | Subscription + **Slack payment notify** + Sentry on error | `functions/polar-webhook/`, `_shared/slack.ts`, `_shared/sentry.ts` |
-
-Secrets: `SLACK_WEBHOOK_URL` (signup + payment + roast saves), separate `MACHINE_SLACK_WEBHOOK_URL` (machine incidents only; provisioned separately for `#machine-alerts`, never overwritten by Edge deployment or copied from release/shared webhooks), optional `SENTRY_DSN` for Edge.
 | `coffee-futures` | public | Yahoo `KC=F` proxy (short cache) | `functions/coffee-futures/` |
 | `get-cupping-session` | invite token | Public cupping payload | `functions/get-cupping-session/` |
 | `submit-cupping` | invite/owner | Claim seat / batch publish / legacy sample upsert | `functions/submit-cupping/` |
 | `get-cupping-results` | results/invite token | Aggregated results | `functions/get-cupping-results/` |
+
+Secrets: `SLACK_WEBHOOK_URL` (signup + payment + roast saves), separate `MACHINE_SLACK_WEBHOOK_URL` (machine incidents only; provisioned separately for `#machine-alerts`, never overwritten by Edge deployment or copied from release/shared webhooks), optional `SENTRY_DSN` for Edge.
 
 Shared modules: `functions/_shared/auth.ts`, `r2.ts`, `channels/*`, `webhook-auth.ts`, `cupping-score.ts`, `slack.ts`.
 
@@ -82,6 +81,7 @@ Presign expiry: **300s** (`_shared/r2.ts`). Profile keys: `profiles/{uuid}/{uuid
 | `sales_channel_secrets` | Edge service role only (RLS on, no authenticated grant) |
 | `subscriptions`, billing columns on `profiles` | `polar-webhook` (client write locked by migrations) |
 | `profiles.simulator_enabled` | service role only (client write frozen with billing columns) |
+| `auth.users` delete (account deletion) | `delete-account` only; every user-owned table cascades from `auth.users` or `profiles` (`20261219120000_*`) |
 | Multi-ledger stock | RPCs: `save_roast_op`, `insert_stock_events_batch`, `upsert_roasted_inbound`, `insert_packaging_op`, `insert_roasted_stock_events_batch`, `fulfill_order`, `cancel_order` |
 | Channel orders upsert | `order-sync` / `order-webhook` adapters |
 | Cupping public | Invite/results tokens via cupping EFs — do not open anon table RLS |
@@ -124,7 +124,7 @@ node scripts/append-db-aliases.mjs
 
 Pre-commit blocks a staged migration without that types file. RLS/GRANT-only migrations use `SKIP_TYPES_GEN=1` and still require the local reset.
 
-CI gate (supabase-ci `rls-check`): a **new** migration with `CREATE TABLE` must contain `GRANT ... TO authenticated` in the same file, or opt out with a `-- skip-grant-check: <reason>` comment (service_role-only tables like `sales_channel_secrets`).
+Push hook and CI gate (`scripts/check-migration-rls.mjs`): every file name must be `YYYYMMDDHHMMSS_name.sql`, every created table must enable RLS, and a **new** migration with `CREATE TABLE` must contain `GRANT ... TO authenticated` in the same file, or opt out with a `-- skip-grant-check: <reason>` comment (service_role-only tables like `sales_channel_secrets`).
 
 ---
 

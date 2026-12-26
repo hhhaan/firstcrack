@@ -3,7 +3,6 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createControlSender } from '../lib/controlSender';
-import { HOLD_DELAY_MS, HOLD_INTERVAL_MS } from '../lib/useHoldRepeat';
 import type { ChannelKey } from './ChannelChip';
 import { HeaterScale } from './HeaterScale';
 
@@ -86,10 +85,10 @@ describe('HeaterScale A′ (#436)', () => {
         unmount();
     });
 
-    it('±5는 5%로 스냅한 뒤 즉시 커밋한다', () => {
+    it('±5는 스냅 없이 그대로 5 이동한 뒤 즉시 커밋한다', () => {
         const { container, onChange, onCommit, unmount } = renderScale({ value: 73, feedback: 73 });
         act(() => (container.querySelector('[data-step="5"]') as HTMLButtonElement).click());
-        expect(onChange).toHaveBeenCalledWith('heater', 80);
+        expect(onChange).toHaveBeenCalledWith('heater', 78);
         expect(onCommit).toHaveBeenCalledTimes(1);
         unmount();
     });
@@ -189,40 +188,6 @@ describe('HeaterScale A′ (#436)', () => {
         expect(scale.onChange).toHaveBeenLastCalledWith('heater', 80);
         expect(scale.onCommit).toHaveBeenCalledTimes(2);
         scale.unmount();
-    });
-
-    it.each(['pointerup', 'pointerout', 'pointercancel'])(
-        '%s stops repetition without swallowing keyboard activation',
-        (event) => {
-            vi.useFakeTimers();
-            const scale = renderScale();
-            const plus = scale.container.querySelector('[data-step="5"]') as HTMLButtonElement;
-            act(() => plus.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
-            act(() => {
-                vi.advanceTimersByTime(HOLD_DELAY_MS + HOLD_INTERVAL_MS);
-                plus.dispatchEvent(new PointerEvent(event, { bubbles: true }));
-            });
-            const commits = scale.onCommit.mock.calls.length;
-            act(() => vi.advanceTimersByTime(1000));
-            expect(scale.onCommit).toHaveBeenCalledTimes(commits);
-            act(() => plus.click());
-            expect(scale.onCommit).toHaveBeenCalledTimes(commits + 1);
-            scale.unmount();
-            vi.useRealTimers();
-        },
-    );
-
-    it('disabling during a hold clears its timers', () => {
-        vi.useFakeTimers();
-        const scale = renderScale();
-        const plus = scale.container.querySelector('[data-step="5"]') as HTMLButtonElement;
-        act(() => plus.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
-        scale.render({ ...scale.props, disabled: true });
-        expect(vi.getTimerCount()).toBe(0);
-        act(() => vi.advanceTimersByTime(1000));
-        expect(scale.onCommit).toHaveBeenCalledTimes(1);
-        scale.unmount();
-        vi.useRealTimers();
     });
 
     it.each([undefined, 80])('keyboard uses updated feedback/desired (desired=%s)', (value) => {
@@ -443,16 +408,17 @@ describe('HeaterScale A′ (#436)', () => {
         scale.unmount();
     });
 
-    it('±5를 누르고 있으면 반복한다', () => {
+    it('±5를 누르고 있어도 한 번만 보낸다', () => {
         vi.useFakeTimers();
-        const { container, onChange, unmount } = renderScale({ value: 70, feedback: 70 });
+        const { container, onChange, onCommit, unmount } = renderScale({ value: 70, feedback: 70 });
         const plus = container.querySelector('[data-step="5"]') as HTMLButtonElement;
         act(() => plus.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
-        expect(onChange).toHaveBeenCalledTimes(1);
         act(() => {
-            vi.advanceTimersByTime(HOLD_DELAY_MS + HOLD_INTERVAL_MS);
+            vi.advanceTimersByTime(2000);
         });
-        expect(onChange.mock.calls.length).toBeGreaterThan(1);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith('heater', 75);
+        expect(onCommit).toHaveBeenCalledTimes(1);
+        expect(vi.getTimerCount()).toBe(0);
         act(() => plus.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })));
         unmount();
         vi.useRealTimers();

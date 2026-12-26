@@ -13,11 +13,16 @@ async function realReplay() {
             new URL('../src/shared/lib/autoDetectionCapture.ts', import.meta.url).href,
         ],
         ['@shared/lib/btFilter', new URL('../src/shared/lib/btFilter.ts', import.meta.url).href],
+        // Only the preset table; the entity's index also pulls in React and Tauri code.
+        ['@entities/machine', new URL('../src/entities/machine/roasterRegistry.ts', import.meta.url).href],
         ['./autoCharge', new URL('../src/features/active-roast/lib/autoCharge.ts', import.meta.url).href],
         ['./machineAutoEvent', new URL('../src/features/active-roast/lib/machineAutoEvent.ts', import.meta.url).href],
     ]);
     const hooks = registerHooks({
         resolve(specifier, context, nextResolve) {
+            if (specifier === './roasterRegistry.generated.json')
+                // Vite needs no attribute for JSON imports; Node does.
+                return { ...nextResolve(specifier, context), importAttributes: { type: 'json' } };
             return nextResolve(modules.get(specifier) ?? specifier, context);
         },
     });

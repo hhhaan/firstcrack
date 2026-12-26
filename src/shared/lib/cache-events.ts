@@ -57,20 +57,19 @@ export const scheduledBatchInvalidationKeys = () =>
         inventoryQueryRoots.beanStockSummary,
     ] as const;
 
-/** A plan batch or its progress changed. */
 export const invalidateScheduledBatchQueries = (qc: QueryClient) => {
     for (const queryKey of scheduledBatchInvalidationKeys()) {
         void qc.invalidateQueries({ queryKey });
     }
 };
 
-/** Both stock ledgers a roast writes: green summaries (list and per bean), green events, roasted stock. */
 export const invalidateRoastStock = async (qc: QueryClient, userId: string, refetch?: Refetch): Promise<void> => {
     await Promise.all(
         [
             inventoryQueryRoots.beanStockSummaries,
             inventoryQueryRoots.beanStockSummary,
             inventoryQueryRoots.beanStockEvents,
+            inventoryQueryRoots.beanGreenUsage,
             roastedStockKeys.byUser(userId),
         ].map((queryKey) => qc.invalidateQueries({ queryKey, ...refetch })),
     );

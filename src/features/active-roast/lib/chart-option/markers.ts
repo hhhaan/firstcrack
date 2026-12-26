@@ -31,7 +31,6 @@ import type { ResolvedChartColors, RoastEventMarker } from './types';
  */
 export const NEAREST_BT_MAX_SEC = 5;
 
-/** 시간축에서 가장 가까운 BT 표시값 조회. 허용 거리 밖이면 null. */
 export const nearestBtAt = (xs: number[], btActual: (number | null)[], timeSec: number): number | null => {
     if (!xs.length) return null;
     let bestIdx = -1;
@@ -47,7 +46,6 @@ export const nearestBtAt = (xs: number[], btActual: (number | null)[], timeSec: 
     return bestIdx >= 0 && bestDist <= NEAREST_BT_MAX_SEC ? btActual[bestIdx] : null;
 };
 
-/** In-window marker with a nearby BT sample, or an in-window marker on an empty curve. */
 export const isCurveMarkerVisible = (
     timeSec: number,
     xMin: number,
@@ -74,13 +72,11 @@ export const markerCurveY = (
     return null;
 };
 
-/** Pixels a note label sits below the top of the temperature axis. */
 export const NOTE_LABEL_TOP_INSET_PX = 8;
 
 export const noteLabelTopInsetPx = (atTop: boolean, scale = 1) =>
     atTop ? scaleChartPx(NOTE_LABEL_TOP_INSET_PX, scale) : 0;
 
-/** Notes stay on the time axis ahead of the live curve. Other events need a nearby BT sample. */
 export const isEventMarkerVisible = (
     event: string,
     timeSec: number,
@@ -184,9 +180,7 @@ export interface CurveLabelItem {
     opacity?: number;
     below: boolean;
     showDot: boolean;
-    /** Event text starts at the plot top; its point stays at y. */
     labelAtTop?: boolean;
-    /** Extra pixels below the anchor. Notes use this to clear the top axis line. */
     topInsetPx?: number;
 }
 
@@ -206,7 +200,6 @@ export interface CurveLabelLayoutInput {
 
 export interface CurveLabelBox {
     showLeader: boolean;
-    /** Box sits left of its anchor. Text is right-aligned so it stays next to the line. */
     flipped: boolean;
     x: number;
     textY: number;
@@ -216,7 +209,6 @@ export interface CurveLabelBox {
     bottom: number;
     below: boolean;
     text: string;
-    /** Complete original content; oversized labels have a compact canvas preview. */
     fullText: string;
     color: string;
     opacity: number;
@@ -387,9 +379,7 @@ export interface MarkerBuildParams {
     targetXs?: number[];
     targetBt?: (number | null)[];
     hideChargeLabel?: boolean;
-    /** 1, 1.5, or 2. Label inset and the target-delta mark use this. */
     fontScale?: number;
-    /** Machine whose manual-control names and units label note markers. */
     machineId?: string | null;
 }
 
@@ -397,7 +387,6 @@ export interface MarkerBuildResult {
     allMarkLines: object[];
     markPointData: object[];
     curveLabels: CurveLabelItem[];
-    /** FC Start–End vertical band (null if incomplete / invalid range) */
     fcMarkArea: object | null;
     controlGuideMarkLines: object[];
     tempBottomBorderLine: object | null;
@@ -614,7 +603,6 @@ export const buildMarkers = (params: MarkerBuildParams): MarkerBuildResult => {
         );
     }
 
-    // FC Start → FC End 세로 밴드 (End 없으면 live currentTime까지).
     let fcMarkArea: object | null = null;
     if (showFcBand) {
         const fcStart = eventMarkers.find((m) => m.event === 'FC Start');

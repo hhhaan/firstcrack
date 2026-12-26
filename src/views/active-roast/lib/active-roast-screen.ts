@@ -17,7 +17,6 @@ export const bbpElapsedWhenEnabled = <T>(enabled: boolean, elapsed: T): T | null
 
 const APP_WINDOW_TITLE = 'First Crack';
 
-/** Native window title while roasting or during BBP (idle Charge-wait included). */
 export const liveWindowTitle = (input: {
     bbpElapsed: string | null;
     btLabel: string;

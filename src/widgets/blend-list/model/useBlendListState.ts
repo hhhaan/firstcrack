@@ -6,6 +6,7 @@ import { useRoastedStock } from '@entities/roasted-stock-event';
 import { blendRoastableByBlends, EMPTY_BLEND_ROASTABLE } from '@shared/lib/blend-stock';
 import { EMPTY_ARRAY, EMPTY_OBJECT } from '@shared/lib/empty';
 import { FEATURE, useFeature } from '@shared/lib/features';
+import { useFirstEntry } from '@shared/lib/useFirstEntry';
 import { useToastStore } from '@shared/store/toast';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,14 +23,22 @@ export const useBlendListState = () => {
 
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [showArchived, setShowArchived] = useState(false);
+    const [search, setSearch] = useState('');
 
     const unarchived = activeBlends(allBlends);
     const archivedCount = allBlends.length - unarchived.length;
     // Restoring the last archived blend drops back to the active list instead of an empty view.
     const viewingArchived = showArchived && archivedCount > 0;
-    const blends = viewingArchived ? allBlends.filter((b) => b.archived_at != null) : unarchived;
+    const entry = useFirstEntry(!isLoading && unarchived.length === 0 && !viewingArchived);
+    const listed = viewingArchived ? allBlends.filter((b) => b.archived_at != null) : unarchived;
+    const query = search.trim().toLowerCase();
+    const blends = listed.filter(
+        (b) =>
+            !query ||
+            [b.name, ...b.blend_components.map((c) => c.beans.name)].some((name) => name.toLowerCase().includes(query)),
+    );
 
-    const selected = blends.find((b) => b.id === selectedId) ?? blends[0] ?? null;
+    const selected = listed.find((b) => b.id === selectedId) ?? null;
 
     const roastableByBlendId = useMemo(
         () => blendRoastableByBlends(allBlends, stockSummaries),
@@ -55,7 +64,7 @@ export const useBlendListState = () => {
                     );
             },
         });
-        if (selectedId === id) setSelectedId(blends.find((b) => b.id !== id)?.id ?? null);
+        if (selectedId === id) setSelectedId(null);
     };
 
     const handleRestore = (id: string) => {
@@ -66,14 +75,20 @@ export const useBlendListState = () => {
 
     return {
         blends,
-        hasAnyBlend: allBlends.length > 0,
+        /** Unfiltered, for the count under the title. */
+        total: listed.length,
+        search,
+        setSearch,
+        entry,
         archivedCount,
         viewingArchived,
-        toggleArchived: () => setShowArchived((v) => !v),
+        toggleArchived: () => {
+            setShowArchived(!viewingArchived);
+            setSelectedId(null);
+        },
         isLoading,
         selected,
-        selectedId,
-        setSelectedId,
+        select: setSelectedId,
         roastableByBlendId,
         roastable,
         selectedRoastedGrams,
@@ -82,3 +97,5 @@ export const useBlendListState = () => {
         handleRestore,
     };
 };
+
+export type BlendListState = ReturnType<typeof useBlendListState>;

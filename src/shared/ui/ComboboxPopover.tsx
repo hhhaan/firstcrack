@@ -5,12 +5,9 @@ import { Popover, PopoverAnchor, PopoverContent } from './popover/Popover';
 interface ComboboxPopoverProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** The field the list hangs from (trigger button or search input). The list matches its width. */
     anchor: ReactNode;
     anchorClassName?: string;
-    /** Extra panel classes (height, overflow). The look comes from PopoverContent. */
     className?: string;
-    /** Let Radix focus the first field in the list (a search box inside it). Off: focus stays in the anchor. */
     focusList?: boolean;
     children: ReactNode;
 }

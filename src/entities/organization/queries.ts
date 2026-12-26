@@ -9,7 +9,6 @@ export const organizationKeys = {
 };
 
 export function invalidateOrganizationQueries(qc: ReturnType<typeof useQueryClient>) {
-    // Prefix invalidation covers mine + memberships (and future org keys).
     void qc.invalidateQueries({ queryKey: organizationKeys.all });
 }
 

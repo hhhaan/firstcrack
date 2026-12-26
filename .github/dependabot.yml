@@ -1,8 +1,8 @@
-# Dependabot — weekly, one version-update PR per ecosystem
+# Dependabot — monthly, one version-update PR per ecosystem
 # https://docs.github.com/en/code-security/dependabot/dependabot-version-updates
 #
-# Mon 09:00 KST. open-pull-requests-limit: 1 so an unmerged PR blocks
-# the next week's run (no stacking). One catch-all group per ecosystem
+# 1st of the month, 09:00 KST. Monthly because every PR runs billed CI.
+# open-pull-requests-limit: 1 so an unmerged PR blocks the next run (no stacking). One catch-all group per ecosystem
 # so prod/dev/plugins don't split into extra PRs.
 # Security updates ignore this limit.
 #
@@ -15,8 +15,7 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "09:00"
       timezone: Asia/Seoul
     open-pull-requests-limit: 1
@@ -39,8 +38,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "09:00"
       timezone: Asia/Seoul
     open-pull-requests-limit: 1
@@ -54,8 +52,7 @@ updates:
   - package-ecosystem: pip
     directory: /src-tauri/sidecar
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "09:00"
       timezone: Asia/Seoul
     open-pull-requests-limit: 1
@@ -76,8 +73,7 @@ updates:
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "09:00"
       timezone: Asia/Seoul
     open-pull-requests-limit: 1

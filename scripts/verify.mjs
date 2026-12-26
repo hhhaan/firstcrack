@@ -11,7 +11,8 @@ const FULL_PLAN = { base: null, sidecar: true, actions: true, skip: false };
 const SHA = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 const ZERO_SHA = /^0+$/;
 
-export function planPush(input, cwd = process.cwd()) {
+// `wide` trusts Vitest's import graph for every path. Pull requests use it because main reruns everything.
+export function planPush(input, cwd = process.cwd(), wide = false) {
     const records = input
         .trim()
         .split('\n')
@@ -67,7 +68,7 @@ export function planPush(input, cwd = process.cwd()) {
         // shortcut: related tests follow imports, so shared/config changes and removals run the full suite.
         const related =
             paths.length > 0 &&
-            paths.every((path) => /^src\/(entities|features|widgets|views)\/[\w./-]+$/.test(path)) &&
+            (wide || paths.every((path) => /^src\/(entities|features|widgets|views)\/[\w./-]+$/.test(path))) &&
             !/(?:^|\0)(?:D|R\d+)\0/.test(diff);
         return {
             base: related ? base : null,
@@ -85,16 +86,14 @@ export function planPush(input, cwd = process.cwd()) {
     }
 }
 
+function testCommand(plan) {
+    return plan.base ? `pnpm test --changed=${plan.base} --passWithNoTests` : 'pnpm test';
+}
+
 export function verificationCommands(plan = FULL_PLAN, coreOnly = false) {
     if (plan.skip) return [];
     if (plan.docsOnly) return ['pnpm check:docs'];
-    const commands = [
-        'pnpm check:project',
-        'pnpm check:harness',
-        'pnpm knip',
-        'pnpm typecheck',
-        plan.base ? `pnpm test --changed=${plan.base} --passWithNoTests` : 'pnpm test',
-    ];
+    const commands = ['pnpm check:project', 'pnpm check:harness', 'pnpm knip', 'pnpm typecheck', testCommand(plan)];
     if (!coreOnly) {
         commands.push('pnpm lint', 'pnpm check:architecture');
         if (plan.sidecar) commands.push('pnpm verify:sidecar');
@@ -103,18 +102,43 @@ export function verificationCommands(plan = FULL_PLAN, coreOnly = false) {
     return commands;
 }
 
+// Tests that read files from disk have inputs the import graph cannot see, so a pull request always runs them.
+export function pullRequestTestCommand(plan, cwd = process.cwd()) {
+    if (!plan.base) return 'pnpm test';
+    const diskTests = execFileSync(
+        process.env.VERIFY_GIT_EXECUTABLE,
+        [
+            'grep',
+            '-lE',
+            'node:(fs|child_process)|import\\.meta\\.glob|\\?raw',
+            '--',
+            'src/*.test.ts',
+            'src/*.test.tsx',
+            'supabase/functions/*.test.ts',
+        ],
+        { cwd, encoding: 'utf8' },
+    )
+        .trim()
+        .split('\n');
+    return `${testCommand(plan)} && pnpm test ${diskTests.join(' ')}`;
+}
+
 export function runVerification(commands) {
     return concurrently(commands, { raw: true, killOthersOn: ['failure'], killTimeout: 3000 }).result;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     const mode = process.argv[2];
-    if (!['--core', '--all', '--push'].includes(mode)) {
-        console.error('Usage: node scripts/verify.mjs --core|--all|--push');
+    if (!['--core', '--all', '--push', '--tests'].includes(mode)) {
+        console.error('Usage: node scripts/verify.mjs --core|--all|--push|--tests');
         process.exitCode = 1;
     } else {
         const plan = mode === '--push' ? planPush(readFileSync(0, 'utf8')) : FULL_PLAN;
-        const commands = verificationCommands(plan, mode === '--core');
+        // ci.yml runs the other checks as separate jobs, so a pull request only needs the test command.
+        const commands =
+            mode === '--tests'
+                ? [pullRequestTestCommand(planPush(readFileSync(0, 'utf8'), process.cwd(), true))]
+                : verificationCommands(plan, mode === '--core');
         console.log(`verify: ${commands.join(', ') || 'ref deletions only; no checks'}`);
         if (commands.length) {
             try {

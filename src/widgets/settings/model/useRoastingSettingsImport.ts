@@ -8,7 +8,7 @@ import {
     useCropsterSettings,
     useFirescopeSettings,
 } from '@features/import-roasting-settings';
-import { useEffectivePlan } from '@shared/lib/features';
+import { useAccountPlan, useEffectivePlan } from '@shared/lib/features';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -25,7 +25,6 @@ export function useRoastingSettingsImport() {
     const [importPlatform] = useState(detectImportPlatform);
     const platformSupported = importPlatform === 'supported';
     const [product, setProduct] = useState<ImportProduct>('Firescope');
-    const [confirmedVersion, setConfirmedVersion] = useState<'4.2.0' | null>(null);
     const enabled = importQueryEnabled(platformSupported, product);
     const firescopeQuery = useFirescopeSettings(enabled.firescope);
     const artisanQuery = useArtisanSettings(enabled.artisan);
@@ -34,6 +33,7 @@ export function useRoastingSettingsImport() {
     const queryClient = useQueryClient();
     const machines = useMachines((state) => state.machines);
     const plan = useEffectivePlan();
+    const accountPlan = useAccountPlan();
     const roastSettings = useRoastSettings();
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
     const [includeGraph, setIncludeGraph] = useState(true);
@@ -43,13 +43,13 @@ export function useRoastingSettingsImport() {
     const { selected, cropster, firescope, ...derived } = deriveRoastingImport({
         platformSupported,
         product,
-        confirmedVersion,
         query,
         firescopeQuery,
         artisanQuery,
         cropsterQuery,
         machines,
         plan,
+        accountPlan,
         roastSettings,
         selectedIds,
         includeGraph,
@@ -88,7 +88,6 @@ export function useRoastingSettingsImport() {
         setProduct(next);
         setSelectedIds(new Set());
         setUnitOverride(null);
-        setConfirmedVersion(null);
         setResult(null);
     };
 
@@ -97,7 +96,6 @@ export function useRoastingSettingsImport() {
         setResult(null);
         setSelectedIds(new Set());
         setUnitOverride(null);
-        setConfirmedVersion(null);
         void queryClient.invalidateQueries({
             queryKey: {
                 Firescope: firescopeSettingsKey,
@@ -105,11 +103,6 @@ export function useRoastingSettingsImport() {
                 Cropster: cropsterSettingsKey,
             }[product],
         });
-    };
-
-    const confirmVersion = (confirmed: boolean) => {
-        setConfirmedVersion(confirmed ? '4.2.0' : null);
-        setSelectedIds(new Set());
     };
 
     const selectMachine = (sequence: number, checked: boolean) => {
@@ -125,7 +118,6 @@ export function useRoastingSettingsImport() {
         importPlatform,
         platformSupported,
         product,
-        confirmedVersion,
         query,
         snapshot: derived.snapshot,
         artisan: derived.artisan,
@@ -145,7 +137,6 @@ export function useRoastingSettingsImport() {
         apply,
         selectProduct,
         rescan,
-        confirmVersion,
         selectMachine,
         setIncludeGraph,
         setUnitOverride,

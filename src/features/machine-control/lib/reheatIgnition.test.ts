@@ -24,7 +24,6 @@ const run = (points: readonly Point[], targetBt: number | null) => {
     return { fired: null, stages };
 };
 
-/** One reading a second along straight lines between the given points. */
 const line = (...knots: Point[]): Point[] =>
     knots.slice(1).flatMap(([toSec, toBt], i) => {
         const [fromSec, fromBt] = knots[i];
@@ -74,7 +73,6 @@ describe('second-fall ignition', () => {
     });
 
     it('never fires on the first fall or on the rebound, whatever the reheat BT', () => {
-        // Rebound then Charge: no second fall in this wait.
         const wait = line([0, 200], [60, 150], [180, 197]);
         expect(run(wait, 250).fired).toBeNull();
         expect(run(wait, 170).fired).toBeNull();

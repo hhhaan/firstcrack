@@ -107,7 +107,6 @@ export const useReheatControl = ({
         setPhase('preheat');
         setSinceMs(nowMs ?? null);
     } else if (phase === 'preheat' && !preheating) setPhase('idle');
-    // Charge ends the wait.
     const [prevRoasting, setPrevRoasting] = useState(roasting);
     if (roasting !== prevRoasting) {
         setPrevRoasting(roasting);
@@ -169,7 +168,6 @@ export const useReheatControl = ({
         if (liveBt == null || btReceivedAtMs == null) return;
         let triggered = false;
         if (duePreheat) {
-            // Preheat: the first upward crossing seen in this wait.
             const previous = preheatReading.current;
             if (btReceivedAtMs <= previous.at) return;
             preheatReading.current = { bt: liveBt, at: btReceivedAtMs };

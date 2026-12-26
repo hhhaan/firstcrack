@@ -58,7 +58,6 @@ function beanFromEmbed(beans: unknown): BeanCuppingMeta | null {
     };
 }
 
-/** origin · region · variety · process · farm (skips empty) */
 export function formatBeanCuppingMeta(bean: Partial<BeanCuppingMeta> | null | undefined): string {
     if (!bean) return '';
     return [bean.origin, bean.region, bean.variety, bean.process, bean.farm].filter(Boolean).join(' · ');
@@ -336,7 +335,6 @@ export const cuppingApi = {
         if (data.length === 0) throw new Error('CUPPING_EVENT_NOT_DELETED');
     },
 
-    /** Ensure results_token exists (ended sessions only). Idempotent. */
     ensureResultsToken: async (eventId: string): Promise<CuppingEvent> => {
         const existing = await cuppingApi.getEvent(eventId);
         if (existing.results_token) return existing;
@@ -359,7 +357,6 @@ export const cuppingApi = {
         return data;
     },
 
-    /** Close session: set ended_at + results_token + revoke invites. Idempotent. */
     endEvent: async (eventId: string): Promise<CuppingEvent> => {
         const existing = await cuppingApi.getEvent(eventId);
         if (existing.ended_at) {
@@ -506,7 +503,6 @@ export const cuppingApi = {
         return data ?? [];
     },
 
-    /** Persist sample order: `orderedIds` index becomes `sort_order`. */
     reorderSamples: async (eventId: string, orderedIds: string[]): Promise<void> => {
         if (!orderedIds.length) return;
         const { error } = await supabase.rpc('reorder_cupping_samples', {
@@ -552,7 +548,6 @@ export const cuppingApi = {
         return data ?? [];
     },
 
-    /** One QR per cupping event (session). */
     createInviteForEvent: async ({
         userId,
         eventId,

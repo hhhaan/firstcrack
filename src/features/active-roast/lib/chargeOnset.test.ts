@@ -18,12 +18,12 @@ describe('detectChargeOnset', () => {
             s(1, 230),
             s(2, 230),
             s(3, 230),
-            s(4, 230), // onset
+            s(4, 230),
             s(5, 225),
             s(6, 220),
             s(7, 215),
             s(8, 212),
-            s(9, 210), // confirm
+            s(9, 210),
             s(10, 211), // noise bump after drop — must NOT win
             s(11, 210),
         ];
@@ -32,15 +32,7 @@ describe('detectChargeOnset', () => {
     });
 
     it('prefers last plateau over earlier higher peak', () => {
-        const history = [
-            s(0, 235),
-            s(1, 232),
-            s(2, 220),
-            s(3, 220),
-            s(4, 220), // later plateau
-            s(5, 210),
-            s(6, 200),
-        ];
+        const history = [s(0, 235), s(1, 232), s(2, 220), s(3, 220), s(4, 220), s(5, 210), s(6, 200)];
         const onset = detectChargeOnset(history, { minDropC: 2 });
         expect(onset?.bt).toBe(220);
         expect(onset?.timeSec).toBe(4);

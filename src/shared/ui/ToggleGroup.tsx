@@ -9,10 +9,6 @@ type ToggleGroupProps<T extends string> = Omit<
     onValueChange: (value: T) => void;
 };
 
-/**
- * One-of-N choice shown as a row of buttons (view mode, data source). Arrow keys move focus, Space/Enter selects.
- * One item always stays selected: pressing the selected item again does nothing.
- */
 export const ToggleGroup = <T extends string>({ value, onValueChange, ...props }: ToggleGroupProps<T>) => (
     <ToggleGroupPrimitive.Root
         type="single"

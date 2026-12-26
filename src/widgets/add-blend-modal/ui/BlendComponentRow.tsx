@@ -1,72 +1,88 @@
 import { cn } from '@shared/lib/cn';
-import type { Bean } from '@shared/types/database.types';
-import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
+import { SuggestInput, type SuggestOption } from '@shared/ui/SuggestInput';
+import { UnitInput } from '@shared/ui/UnitInput';
 import { X } from 'lucide-react';
-import { type Control, Controller, type UseFormRegister } from 'react-hook-form';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { BlendForm } from '../lib/schema';
+import type { BlendRow } from '../lib/rows';
 
 type BlendComponentRowProps = {
-    index: number;
-    register: UseFormRegister<BlendForm>;
-    control: Control<BlendForm>;
-    beans: Bean[];
-    /** Beans chosen in the other rows; a bean may appear once per blend. */
-    takenBeanIds: ReadonlySet<string>;
+    row: BlendRow;
+    position: number;
+    options: SuggestOption[];
+    autoFocus: boolean;
     canRemove: boolean;
+    onPickBean: (beanId: string) => void;
+    onTypeRatio: (text: string) => void;
     onRemove: () => void;
 };
 
 export const BlendComponentRow = ({
-    index,
-    register,
-    control,
-    beans,
-    takenBeanIds,
+    row,
+    position,
+    options,
+    autoFocus,
     canRemove,
+    onPickBean,
+    onTypeRatio,
     onRemove,
 }: BlendComponentRowProps) => {
     const { t } = useTranslation();
+    const [draft, setDraft] = useState<string | null>(null);
+    const chosen = options.find((option) => option.value === row.bean_id);
 
     return (
-        <div className="flex gap-2 items-center">
-            <Controller
-                control={control}
-                name={`components.${index}.bean_id`}
-                render={({ field }) => (
-                    <FormSelect
-                        value={field.value}
-                        onBlur={field.onBlur}
-                        onChange={(event) => field.onChange(event.target.value)}
-                        wrapperClassName="min-w-0 flex-1"
+        <div className="grid grid-cols-[minmax(0,1fr)_80px_32px] items-center gap-2" data-blend-row={row.key}>
+            <div className="relative">
+                <SuggestInput
+                    pickFirst
+                    autoFocus={autoFocus}
+                    data-field="bean"
+                    aria-label={t('beans.blend.modal.beanAt', { n: position })}
+                    placeholder={t('beans.blend.modal.selectBean')}
+                    emptyText={t('beans.blend.modal.noBeanMatch')}
+                    className={cn('truncate', chosen && draft == null && 'pr-20')}
+                    text={draft ?? chosen?.label ?? ''}
+                    options={options}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onBlur={() => setDraft(null)}
+                    onTextChange={setDraft}
+                    onPick={(option) => {
+                        setDraft(null);
+                        onPickBean(option.value);
+                    }}
+                />
+                {chosen && draft == null && (
+                    <span
+                        className={cn(
+                            'pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs tabular-nums',
+                            chosen.danger ? 'text-danger' : 'text-muted',
+                        )}
                     >
-                        <option value="">{t('beans.blend.modal.selectBean')}</option>
-                        {beans
-                            .filter((b) => b.id === field.value || !takenBeanIds.has(b.id))
-                            .map((b) => (
-                                <option key={b.id} value={b.id}>
-                                    {b.name}
-                                </option>
-                            ))}
-                    </FormSelect>
+                        {chosen.hint}
+                    </span>
                 )}
+            </div>
+            <UnitInput
+                unit="%"
+                data-field="ratio"
+                aria-label={t('beans.blend.modal.ratioAt', { n: position })}
+                inputMode="numeric"
+                autoComplete="off"
+                className={cn(inputCls, 'pr-7 text-right')}
+                value={row.ratio_pct || ''}
+                onFocus={(event) => event.currentTarget.select()}
+                onChange={(event) => onTypeRatio(event.target.value.replace(/\D/g, '').slice(0, 3))}
             />
-            <input
-                type="number"
-                {...register(`components.${index}.ratio_pct`, { valueAsNumber: true })}
-                className={cn(inputCls, 'w-20 shrink-0 text-right')}
-                placeholder="%"
-                min={1}
-                max={100}
-            />
-            <span className="text-sm text-muted">%</span>
-            {canRemove && (
-                <IconButton variant="surface" tone="danger" onClick={onRemove}>
-                    <X size={14} strokeWidth={2.5} />
-                </IconButton>
-            )}
+            <IconButton
+                aria-label={t('beans.blend.modal.removeAt', { n: position })}
+                disabled={!canRemove}
+                onClick={onRemove}
+            >
+                <X size={14} strokeWidth={2} />
+            </IconButton>
         </div>
     );
 };

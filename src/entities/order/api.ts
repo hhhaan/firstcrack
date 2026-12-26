@@ -1,3 +1,4 @@
+import { isTerminalOrderStatus, TERMINAL_ORDER_STATUSES } from '@shared/lib/order-status';
 import { supabase } from '@shared/lib/supabase';
 import type { Database, Json } from '@shared/types/database.types';
 import { addMonths, format, parse } from 'date-fns';
@@ -35,15 +36,12 @@ const SELECT_WITH_LINES = '*, order_lines(*)';
  */
 export type OrderStatusFilter = 'all' | 'unfulfilled' | 'fulfilled' | 'cancelled';
 
-const TERMINAL_STATUSES = ['cancelled', 'refunded'];
-
 export interface OrderPageParams {
     userId: string;
     page: number;
     pageSize: number;
     status?: OrderStatusFilter;
     platform?: string | null;
-    /** Matches buyer name or platform order id. */
     search?: string;
     fromYM?: string | null;
     toYM?: string | null;
@@ -82,11 +80,11 @@ export const orderApi = {
             .order('ordered_at', { ascending: false })
             .range(from, from + pageSize - 1);
 
-        if (status === 'cancelled') query = query.in('status', TERMINAL_STATUSES);
+        if (status === 'cancelled') query = query.in('status', TERMINAL_ORDER_STATUSES);
         if (status === 'fulfilled')
-            query = query.not('fulfilled_at', 'is', null).not('status', 'in', `(${TERMINAL_STATUSES.join(',')})`);
+            query = query.not('fulfilled_at', 'is', null).not('status', 'in', `(${TERMINAL_ORDER_STATUSES.join(',')})`);
         if (status === 'unfulfilled')
-            query = query.is('fulfilled_at', null).not('status', 'in', `(${TERMINAL_STATUSES.join(',')})`);
+            query = query.is('fulfilled_at', null).not('status', 'in', `(${TERMINAL_ORDER_STATUSES.join(',')})`);
 
         if (platform) query = query.eq('platform', platform);
         if (fromYM) query = query.gte('ordered_at', `${fromYM}-01`);
@@ -140,7 +138,7 @@ export const orderApi = {
             .single();
         if (readErr) throw readErr;
         const order = line.orders as unknown as { fulfilled_at: string | null; status: string };
-        if (order.fulfilled_at || TERMINAL_STATUSES.includes(order.status)) {
+        if (order.fulfilled_at || isTerminalOrderStatus(order.status)) {
             throw new Error('order_line_not_relinkable');
         }
         const { error } = await supabase.from('order_lines').update({ product_id: productId }).eq('id', lineId);

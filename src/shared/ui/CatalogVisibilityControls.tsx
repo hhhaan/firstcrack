@@ -12,7 +12,7 @@ export const CatalogVisibilityFilter = ({
     return (
         <label className="mb-3 flex items-center gap-2 text-xs text-muted">
             <input
-                className="size-4 cursor-pointer accent-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong-border"
+                className="size-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong-border"
                 type="checkbox"
                 checked={checked}
                 onChange={(event) => onChange(event.target.checked)}

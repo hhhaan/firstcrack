@@ -3,7 +3,6 @@ import { useRoastingStore } from '@features/active-roast/model/status';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** Current roaster readings, pinned in the save dialog footer. */
 export const RoastSummaryLiveStatus = () => {
     const { t } = useTranslation();
     const elapsed = useBbpTimer();

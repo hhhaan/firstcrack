@@ -86,7 +86,12 @@
         "edit": "Edit",
         "delete": "Delete",
         "confirm": "Confirm",
-        "dismiss": "Dismiss"
+        "dismiss": "Dismiss",
+        "undo": "Undo",
+        "more": "More",
+        "optional": "Optional",
+        "saveAction": "Save",
+        "addAction": "Add"
     },
     "auth": {
         "oauthCompleting": "Completing sign-in…",
@@ -101,6 +106,9 @@
         "confirmPassword": "Confirm password",
         "confirmPasswordPlaceholder": "Re-enter your password",
         "agreeToTerms": "I agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
+        "googleConsentNotice": "By continuing with Google, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
+        "signInConsentNotice": "By signing in, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
+        "privacyUrl": "https://firstcrackiscoming.com/privacy",
         "checkInbox": "Check your email. We sent a confirmation email.",
         "errors": {
             "password_reset_failed": "Couldn't open the password reset page. Try again.",
@@ -337,7 +345,6 @@
                 "stockHorizonDescription": "Days of planned roasts reserved when checking bean shortages (default 28).",
                 "days": "days",
                 "sidebar": "Sidebar",
-                "sidebarDescription": "Menu order and visibility within each group.",
                 "sidebarReset": "Reset sidebar",
                 "sidebarMoveUp": "Move {{name}} up",
                 "sidebarMoveDown": "Move {{name}} down",
@@ -375,9 +382,8 @@
                 "title": "Roast Settings",
                 "description": "Units, alerts, auto detection, and chart display.",
                 "temperatureUnit": "Temperature Unit",
-                "temperatureUnitDescription": "Choose the unit for temperature and RoR displays and inputs. Detection thresholds stay the same.",
+                "temperatureUnitDescription": "Detection thresholds stay the same.",
                 "confirmDiscard": "Confirm before discarding",
-                "confirmDiscardDescription": "Ask before discarding an unsaved roast from the roast summary.",
                 "fontScale": "Font size",
                 "fontScaleDescription": "Size of the event and phase labels drawn on the chart.",
                 "updateRate": "Update Rate",
@@ -403,19 +409,12 @@
                 "profileSeries": "Profile curves",
                 "profileSeriesDescription": "Profile channels drawn with the target curve.",
                 "profileBt": "BT",
-                "profileBtDescription": "Bean temperature",
                 "profileEt": "ET",
-                "profileEtDescription": "Environment temperature",
                 "profileRor": "RoR",
-                "profileRorDescription": "BT rate of rise",
                 "profileEtRor": "ET RoR",
-                "profileEtRorDescription": "ET rate of rise",
                 "profileDrum": "Drum",
-                "profileDrumDescription": "Drum RPM",
                 "profileHeat": "Gas",
-                "profileHeatDescription": "Gas",
                 "profileFan": "Fan",
-                "profileFanDescription": "Airflow",
                 "showTargetDeltaLabel": "Target delta label",
                 "showTargetDeltaLabelDescription": "BT − target at current time",
                 "showRoRChart": "BT RoR",
@@ -466,7 +465,7 @@
                 "pidDropZero": "Cut gas to zero",
                 "pidDropZeroDescription": "Cuts the gas to zero immediately at Drop",
                 "axisTicks": "Ticks and grid",
-                "axisTicksDescription": "Set grid and label spacing separately. For example, use {{grid}} for grid lines, {{temperature}} for temperature labels and {{ror}} for RoR labels. Some labels may be hidden when space is limited.",
+                "axisTicksDescription": "Set grid and label spacing separately. For example, use {{grid}} for grid lines, {{temperature}} for temperature labels and {{ror}} for RoR labels.",
                 "tempLabelInterval": "Temperature number interval",
                 "rorLabelInterval": "RoR number interval",
                 "tempNumberMode": "Temperature numbers",
@@ -500,7 +499,6 @@
                 "controlChart": "Control Chart",
                 "controlChartDescription": "Control chart series and axis range.",
                 "mergeControlChart": "Merge into temperature chart",
-                "mergeControlChartDescription": "Overlay control curves at the bottom of the temperature chart.",
                 "controlDrum": "Drum",
                 "controlDrumDescription": "Drum RPM series on the control band",
                 "controlHeat": "Gas",
@@ -514,7 +512,7 @@
                 "phaseTemperaturesDescription": "Yellow is auto-marked. First Crack is always manual.",
                 "yellowPoint": "Auto Yellow",
                 "yellowPointDescription": "Auto-mark Yellow when BT reaches this after the turning point",
-                "autoChargeEnabled": "Automatic Charge detection",
+                "autoChargeEnabled": "Enable",
                 "autoChargeSensitivity": "Detection sensitivity",
                 "autoChargeStandard": "Standard",
                 "autoChargeSensitive": "Sensitive",
@@ -535,7 +533,7 @@
                 "autoDropStart": "Start after",
                 "autoDropStartDescription": "Minutes after Charge before Drop can be detected.",
                 "autoDropStartUnit": "min",
-                "autoDropEnabled": "Automatic Drop detection",
+                "autoDropEnabled": "Enable",
                 "autoDropSensitivity": "Detection sensitivity",
                 "autoDropSensitivityDescription": "Catches smaller drops but reacts more to noise.",
                 "autoDropUnavailable": "Automatic Drop detection is unavailable. Use manual Drop or restart the app.",
@@ -546,12 +544,12 @@
                 "dischargeAssistLeadDescription": "Turn on this far below the discharge temperature",
                 "dischargeClose": "Close the discharge door",
                 "dischargeCloseDescription": "Closes the discharge door automatically after discharge.",
-                "dischargeCloseEnabled": "Close the discharge door",
+                "dischargeCloseEnabled": "Enable",
                 "dischargeCloseDelay": "Close delay",
                 "dischargeCloseDelayDescription": "Time between the door opening and closing",
                 "fillClose": "Close the hopper",
                 "fillCloseDescription": "Closes the hopper automatically after it opens.",
-                "fillCloseEnabled": "Close the hopper",
+                "fillCloseEnabled": "Enable",
                 "fillCloseDelay": "Close delay",
                 "fillCloseDelayDescription": "Time between the hopper opening and closing",
                 "dischargeAssistSecUnit": "sec",
@@ -562,9 +560,7 @@
                 "alerts": "Live Alarms",
                 "alertsDescription": "Threshold warnings and time reminders during the roast.",
                 "alertsEnabled": "Enable alarms",
-                "alertsEnabledDescription": "Show a warning banner during the roast.",
                 "alertSound": "Alarm sound",
-                "alertSoundDescription": "Mute all alarms",
                 "alertTp": "TP notification",
                 "alertTpDescription": "Notify once at the turning point. Needs alarm sound on.",
                 "alertChargeTemp": "Charge temperature alarm",
@@ -584,7 +580,6 @@
                 "alertRorCrash": "RoR crash",
                 "alertRorCrashDescription": "Warn when BT RoR falls to this. Only after the turning point.",
                 "alertBtMax": "BT ceiling",
-                "alertBtMaxDescription": "Warn when bean temperature reaches this.",
                 "alertAfterCharge": "After charge",
                 "alertAfterChargeDescription": "Remind this many minutes after Charge.",
                 "alertBeforeFc": "Before first crack",
@@ -652,8 +647,23 @@
                 "inviteMembers": "Invite members",
                 "comingSoon": "Coming soon",
                 "session": "Session",
-                "sessionDescription": "Sign out on this device.",
-                "signOut": "Sign out"
+                "signOut": "Sign out",
+                "deleteAccount": {
+                    "title": "Delete account",
+                    "detail": "Roast records, stock, orders, cuppings and team details are all permanently deleted.",
+                    "button": "Delete account",
+                    "body": "This cannot be undone. Export any records you need first.",
+                    "emailLabel": "Type {{email}} to confirm.",
+                    "confirm": "Delete permanently",
+                    "pending": "Deleting…",
+                    "errors": {
+                        "active_subscription": "Your subscription is still running. Cancel it and try again after the paid period ends, or contact contact@firstcrackiscoming.com.",
+                        "team_has_members": "You own a team that still has members. Remove every member in the Team tab, then delete your account.",
+                        "confirmation_mismatch": "The email does not match your account email.",
+                        "network": "Cannot reach the server. Check your connection and try again.",
+                        "generic": "Your account could not be fully deleted. Please try again shortly."
+                    }
+                }
             },
             "billing": {
                 "label": "Billing",
@@ -736,27 +746,56 @@
                     "member": "Member"
                 }
             },
+            "stats": {
+                "label": "Roasting stats",
+                "title": "Roasting stats",
+                "description": "Time roasted in this workspace, counted from charge to drop.",
+                "total": "Total roasting time",
+                "hourUnit": "h",
+                "minuteUnit": "m",
+                "since": "since {{date}}",
+                "streak_one": "{{count}} week in a row",
+                "streak_other": "{{count}} weeks in a row",
+                "month": "This month",
+                "bestDay": "Best day",
+                "newRecord": "New record",
+                "previousBest": "previous best {{time}}",
+                "allBatches": "Batches",
+                "average": "{{value}} per batch",
+                "allWeight": "Green weight",
+                "batchCount_one": "{{count, number}} batch",
+                "batchCount_other": "{{count, number}} batches",
+                "noRoast": "No roasts",
+                "less": "Less",
+                "more": "More",
+                "grassLabel_one": "{{count}} roasting day in the last year",
+                "grassLabel_other": "{{count}} roasting days in the last year",
+                "yearDays_one": "{{count}} day in the last year",
+                "yearDays_other": "{{count}} days in the last year",
+                "empty": "Save a roast to add its time here and fill in that day.",
+                "loadError": "Could not load roasting stats."
+            },
             "software": {
                 "label": "Software",
                 "title": "Software Info",
                 "description": "View the current app version and software details.",
                 "version": "App Version",
-                "versionDescription": "Currently installed app version.",
                 "check": "Check for updates",
                 "license": "Software license",
                 "licenseSummary": "This app is licensed, not sold.",
                 "licenseDescription": "Use it only on devices you own or control, for your own roasting operations. Copying, modifying, redistributing, and reverse engineering or decompiling it (including with AI tools) are not allowed.",
-                "licenseTerms": "View Terms of Service"
+                "licenseTerms": "View Terms of Service",
+                "privacySummary": "How we handle your personal information.",
+                "privacyPolicy": "View Privacy Policy",
+                "privacyUrl": "https://firstcrackiscoming.com/privacy"
             },
             "feedback": {
                 "label": "Feedback",
                 "title": "Feedback",
                 "description": "Share ideas, report issues, or contact the team.",
                 "contactTitle": "Send feedback",
-                "contactDescription": "Tell us what could be better or report a problem with the app.",
                 "contactAction": "Send feedback",
-                "websiteTitle": "Website",
-                "websiteDescription": "Product updates, docs, and company information."
+                "websiteTitle": "Website"
             }
         },
         "pageTitle": "Settings",
@@ -780,16 +819,14 @@
                 "unsupported": "Only native Artisan settings on macOS and Windows are currently supported.",
                 "unreadable": "Settings could not be read. Check file access and integrity."
             },
-            "machineHint": "Import BT and ET temperature connections from generic Modbus.",
+            "machineHint": "Import machines connected over Modbus or Siemens S7. Machines without a matching FC model are added for temperature reading only.",
             "sourceUnit": "Artisan temperature unit",
-            "confirmVersion": "I confirm these settings were saved by Artisan 4.2.0. Omitted values will use that version’s defaults.",
             "unknownUnit": "The saved Artisan temperature unit is unknown, so temperature ranges will not be imported.",
-            "applyNote": "Selected machines are added and graph settings are replaced. Event commands and PID settings are excluded; machines do not connect automatically.",
+            "applyNote": "Selected machines are added and graph settings are replaced. Values Artisan didn’t save use Artisan’s defaults, so check the connection details. Event commands and PID settings are excluded; machines do not connect automatically.",
+            "formulaDropped": "Formulas FC cannot use are left out. Temperatures may differ from Artisan: {{formulas}}",
+            "excludedSensors": "Sensors not imported: {{names}}",
             "issues": {
-                "needs-version": "The settings version needs verification. Confirm Artisan 4.2.0 before importing a machine.",
-                "unsupported-device": "Only generic Modbus connections are currently supported. Set up this device manually.",
-                "unsupported-calibration": "Sensor corrections or formulas cannot be carried over. Manual setup is required.",
-                "unsupported-channel": "Additional devices are configured. Set up the machine connection manually."
+                "unsupported-device": "Only Modbus and Siemens S7 machines can be imported. Add this device as a new machine."
             },
             "graphFields": {
                 "Mode": "Temperature unit",
@@ -1096,7 +1133,16 @@
         "greeting": {
             "morning": "Good morning",
             "afternoon": "Good afternoon",
-            "evening": "Good evening"
+            "evening": "Good evening",
+            "christmas": "Merry Christmas",
+            "newYear": "Happy New Year",
+            "coffeeDay": "Happy Coffee Day",
+            "halloween": "Happy Halloween",
+            "newYearsEve": "Happy New Year's Eve",
+            "lunarNewYear": "Happy Lunar New Year",
+            "midAutumn": "Happy Mid-Autumn Festival",
+            "tanabata": "Happy Tanabata",
+            "thanksgiving": "Happy Thanksgiving"
         },
         "viewActiveRoast": "View Active Roast",
         "kpi": {
@@ -1142,55 +1188,27 @@
     },
     "beans": {
         "title": "Bean Inventory",
-        "addBeanLot": "Add Bean Lot",
-        "addBean": "Add Bean",
+        "addBean": "Add bean",
         "loading": "Loading…",
-        "tab": {
-            "single": "Single Origin",
-            "blend": "Blend"
-        },
-        "empty": {
-            "title": "No beans registered yet.",
-            "description": "Add your first bean to get started."
-        },
-        "addFirst": "Add your first bean to get started",
         "blend": {
-            "empty": "No blends registered yet",
-            "addBlendFirst": "Add your first blend recipe to get started",
-            "needBeansFirst": "Register a green bean before creating a blend",
-            "addBlend": "Add Blend",
-            "componentBeans": "Component Beans",
-            "selectBlend": "Select a blend to view details",
-            "edit": "Edit",
-            "delete": "Delete",
+            "addBlend": "Add blend",
             "deleteConfirm": {
                 "title": "Delete this blend?",
-                "description": "If {{name}} has any history, it is archived; otherwise it is deleted. Archived blends leave lists and pickers only, and past records keep their name.",
+                "description": "If {{name}} has any history, it is archived; otherwise it is deleted.",
                 "cancel": "Cancel",
                 "confirm": "Delete",
                 "stockWarning": "Roasted stock for this blend is {{kg}}kg.",
                 "archived": "Blend archived.",
                 "deleted": "Blend deleted."
             },
-            "summary_one": "{{count}} bean · {{total}}% total",
-            "summary_other": "{{count}} beans · {{total}}% total",
-            "roastableCapacity": "Roastable Capacity",
-            "roastableKg": "Up to {{kg}}kg",
-            "limitingBean": "Limiting bean: {{name}} ({{grams}}g available)",
-            "noStock": "Insufficient stock to roast",
+            "noStock": "Not enough stock to roast.",
             "modal": {
-                "titleCreate": "Add Blend",
-                "titleEdit": "Edit Blend",
-                "nameLabel": "Blend Name",
-                "namePlaceholder": "Blend name",
-                "descriptionLabel": "Description (optional)",
-                "descriptionPlaceholder": "Description (optional)",
-                "componentsLabel": "Component Beans",
+                "titleEdit": "Edit blend",
+                "nameLabel": "Name",
+                "namePlaceholder": "e.g. House blend",
                 "totalRatio": "Total {{total}}%",
                 "selectBean": "Select bean",
-                "addComponent": "+ Add bean",
-                "cancel": "Cancel",
-                "save": "Save",
+                "addComponent": "Add bean",
                 "add": "Add",
                 "form": {
                     "nameRequired": "Enter a blend name",
@@ -1198,15 +1216,45 @@
                     "componentsMin": "At least one green bean is required",
                     "ratioSum": "Component ratios must sum to 100%",
                     "duplicateBean": "Each bean can be added only once"
-                }
+                },
+                "beanColumn": "Bean",
+                "ratioColumn": "Ratio",
+                "beanAt": "Bean {{n}}",
+                "ratioAt": "Ratio {{n}}",
+                "removeAt": "Remove bean {{n}}",
+                "noBeanMatch": "No matching beans.",
+                "addDescription": "Add a description",
+                "totalShort": "{{n}}% short",
+                "totalOver": "{{n}}% over",
+                "roastable": "Can roast {{kg}} kg",
+                "short": "Not enough {{name}}",
+                "added": "Blend added.",
+                "saved": "Blend saved."
             },
-            "componentCount_one": "{{count}} bean",
-            "componentCount_other": "{{count}} beans",
-            "totalRatioLabel": "Total Ratio",
-            "limitingBeanLabel": "Limiting Bean",
             "composition": "Composition",
-            "effectiveStock": "Effective {{kg}}kg",
-            "description": "Description"
+            "description": "Description",
+            "column": {
+                "name": "Blend",
+                "roastable": "Can roast (kg)"
+            },
+            "short": "Not enough stock",
+            "shortBean": "Not enough",
+            "runsOutFirst": "Runs out first",
+            "left": "{{kg}} kg left",
+            "roastableNow": "What you can roast with the stock you have"
+        },
+        "summary": {
+            "count_one": "{{count}} item",
+            "count_other": "{{count}} items",
+            "asset": "Stock value {{amount}}",
+            "missingCost_one": "{{count}} without a price left out",
+            "missingCost_other": "{{count}} without a price left out",
+            "missingCostOnly_one": "Showing {{count}} without a price, show all",
+            "missingCostOnly_other": "Showing {{count}} without a price, show all"
+        },
+        "menu": {
+            "concealHidden": "Stop showing hidden items",
+            "backToList": "Show active items"
         }
     },
     "activeRoast": {
@@ -1217,18 +1265,6 @@
             "monthlyQuota": "You've reached this month's roast limit ({{max}}). Upgrade your plan to continue.",
             "notConnected": "No machine is connected.",
             "notConnectedTitle": "Machine connection required"
-        },
-        "monitor": {
-            "title": "Roast monitor",
-            "waiting": "Connecting",
-            "disconnected": "Disconnected",
-            "elapsed": "Elapsed",
-            "development": "Development",
-            "markDrop": "Mark Drop",
-            "recording": "Recording…",
-            "dropRecorded": "Drop recorded",
-            "showMain": "Main view",
-            "failed": "Request failed. Try again."
         },
         "batchTitleSettings": {
             "title": "Batch title",
@@ -1270,6 +1306,8 @@
             "batchDraftHint": "Carried over to the save screen.",
             "sourceChangeTitle": "Change roast source",
             "sourceChangeUnlinks": "Changing the source unlinks this batch from its schedule.",
+            "scheduleLess": "Show less",
+            "todaySchedule": "Scheduled",
             "profileSources": "Profile sources",
             "noBeanSelected": "No bean selected",
             "target": "Target:",
@@ -1383,7 +1421,6 @@
             "beanSelected": "Selected for this roast",
             "beanRequired": "Select a green bean to save.",
             "beanComboboxPlaceholder": "Select or type a green bean name",
-            "beanComboboxHint": "Pick from inventory, or type a name for sample roasts (history only).",
             "beanComboboxEmpty": "No matching beans — keep typing to save this name",
             "beanComboboxToggle": "Show bean list",
             "beanLabelNoStock": "Not linked to inventory — stock will not change.",
@@ -1516,10 +1553,10 @@
             "retained": "Closing this window does not discard recovery items.",
             "attentionTitle": "Recovery needs attention",
             "errorDetails": "Show error details",
-            "loadHelp": "The recovery list could not load. Restart the app and try again. Existing recovery data is unchanged.",
+            "loadHelp": "The recovery list could not load. Restart the app and try again.",
             "retryHelp": "Check your connection and retry saving. This recovery stays here until the save completes.",
             "syncHelp": "The roast is saved in History. Retry the remaining synchronization.",
-            "correctionHelp": "Check the bean, weights and linked batch below, then retry saving. Unlink a completed or changed batch if needed.",
+            "correctionHelp": "Check the bean, weights and linked batch below, then retry saving.",
             "scheduleHelp": "Link to a schedule only if this roast belongs to that batch.",
             "discardHelp": "The recovery could not be removed. Cancel and try again.",
             "discardTitle": "Discard this recovery?",
@@ -2224,20 +2261,36 @@
         "chartEmptyHint": "There is no reference BT curve. Add a condition to see your plan on the chart.",
         "chartNoBt": "No reference BT curve. Only plan conditions are shown.",
         "empty": "No gas conditions.",
-        "chartHint": "Chart positions are reference coordinates, not scheduled execution times.",
         "ruleHint": "BT conditions run after actual TP is confirmed, in list order.",
         "boundsFallback": "Device range unknown. Using 0–100%.",
         "subtitleHistory": "Saved on this roast record. Replay from this record uses these steps. The measured curve is kept.",
         "sourceSession": "Edited record"
     },
     "beanList": {
-        "searchPlaceholder": "Search beans...",
-        "empty": "No beans yet. Add your first lot!",
-        "noResults": "No results found."
+        "searchPlaceholder": "Search",
+        "noResults": "No results found.",
+        "allHidden": "No beans to show.",
+        "column": {
+            "name": "Bean",
+            "origin": "Origin",
+            "stock": "In stock (kg)",
+            "depletion": "Runs out",
+            "value": "Stock value"
+        },
+        "outlook": {
+            "days_one": "{{count}} day",
+            "days_other": "{{count}} days",
+            "negative": "Check stock",
+            "empty": "Out of stock",
+            "new": "Not used yet",
+            "idle": "Not in use"
+        },
+        "enterCost": "Enter price",
+        "costSaved": "Price saved."
     },
     "deleteBeanModal": {
         "title": "Delete bean?",
-        "description": "If {{name}} has any history, it is archived; otherwise it is deleted. Archived beans leave lists and pickers only, and past records keep their name.",
+        "description": "If {{name}} has any history, it is archived; otherwise it is deleted.",
         "blockedTitle": "This bean is in a blend",
         "blockedDescription": "{{name}} is used in these blends: {{names}}. Remove it from those blends, or delete those blends, before deleting the bean.",
         "checking": "Checking…",
@@ -2251,91 +2304,89 @@
         "deleted": "Bean deleted."
     },
     "addBeanModal": {
-        "newTitle": "New Bean Lot",
-        "editTitle": "Edit Bean Details",
-        "restockTitle": "Restock Existing",
-        "adjustTitle": "Adjust Stock",
-        "newTab": "New Lot",
-        "restockTab": "Restock",
-        "adjustTab": "Adjust",
-        "selectBean": "Select Bean",
-        "selectBeanRestock": "Select Bean to Restock",
-        "more": "+{{count}} more",
-        "cancel": "Cancel",
-        "saving": "Saving...",
-        "create": "Create Bean Lot",
-        "update": "Update Bean Details",
-        "confirmRestock": "Confirm Restock",
-        "confirmWriteOff": "Confirm Write-off",
-        "confirmAdjustment": "Confirm Adjustment",
-        "adjust": {
-            "adjustment": "Adjustment",
-            "writeOff": "Write Off",
-            "amount": "Amount (kg)",
-            "exceedsStock": "Exceeds current stock ({{amount}}kg)",
-            "reason": "Reason (optional)",
-            "writeOffPlaceholder": "e.g. Expired",
-            "adjustPlaceholder": "e.g. Physical count correction"
-        },
+        "editTitle": "Edit bean",
         "form": {
-            "lotName": "Lot Name",
             "lotNameRequired": "Enter a lot name",
-            "lotNamePlaceholder": "Auto-filled when origin is selected",
-            "origin": "Origin Country",
-            "originPlaceholder": "e.g. Ethiopia",
+            "origin": "Origin",
             "region": "Region",
-            "regionPlaceholder": "e.g. Guji Zone",
             "farm": "Farm / Producer",
-            "farmPlaceholder": "e.g. Guji Zone",
             "variety": "Variety",
-            "varietyPlaceholder": "e.g. Heirloom",
             "process": "Process",
-            "altitude": "Altitude (masl)",
-            "altitudePlaceholder": "e.g. 2100",
-            "stock": "Stock (kg)",
-            "capacity": "Bag Capacity (kg)",
-            "cost": "Cost ($/kg)",
-            "costPlaceholder": "e.g. 12",
+            "altitude": "Altitude",
+            "stock": "Amount received",
+            "cost": "Price per kg",
+            "vendor": "Supplier",
             "tastingNotes": "Tasting Notes",
-            "tastingNotesPlaceholder": "e.g. Jasmine, Blueberry, Milk Chocolate"
+            "name": "Name",
+            "nameRequired": "Enter a name",
+            "namePlaceholder": "e.g. Ethiopia Yirgacheffe Konga Washed",
+            "nameHint": "Origin, region, process and variety are filled in from the name.",
+            "purchasedOn": "Received on",
+            "showMore": "Add farm, altitude, supplier and tasting notes",
+            "total": "Purchase total {{amount}}"
         },
-        "restock": {
-            "weight": "Weight to Add (kg)",
-            "cost": "Cost ($/kg)",
-            "clear": "Clear"
-        }
+        "added": "Bean added.",
+        "saved": "Bean saved."
     },
     "beanDetail": {
-        "empty": {
-            "select": "Select a bean to view details",
-            "addFirst": "Add your first bean lot to get started."
-        },
         "origin": "Origin",
         "region": "Region",
         "farm": "Farm",
+        "vendor": "Supplier",
         "altitude": "Altitude",
-        "received": "Received",
-        "currentStock": "Current Stock",
-        "available": "Available",
-        "effective": "Effective (28d plan)",
+        "received": "Last received",
         "tastingNotes": "Tasting Notes",
-        "stockLevel": "Stock Level",
         "startRoast": "Start Roast",
         "restock": "Restock",
-        "stockCards": {
-            "current": "Current",
-            "reserved": "Reserved",
-            "available": "Available"
-        },
         "stockHistory": {
             "title": "Stock History",
-            "empty": "No history",
             "purchase": "Inbound",
             "roast": "Roast",
             "adjustment": "Adjustment",
             "writeOff": "Write-off",
             "showMore": "Show more",
-            "showLess": "Show less"
+            "showLess": "Show less",
+            "balance": "Left after",
+            "showAll_one": "Show all {{count}}",
+            "showAll_other": "Show all {{count}}"
+        },
+        "outlook": {
+            "runsOut": "Runs out around {{date}}",
+            "negative": "{{kg}} kg more was used than recorded. If a delivery is missing, add it with Restock.",
+            "empty": "Nothing left in stock.",
+            "new": "Not used yet.",
+            "idle": "Not used in the last 28 days."
+        },
+        "menu": {
+            "edit": "Edit details",
+            "adjust": "Adjust stock",
+            "hide": "Hide",
+            "unhide": "Unhide"
+        },
+        "used28": "Used in 28 days",
+        "reserved28": "Planned for 28 days",
+        "afterReserved": "After planned roasts",
+        "avgCost": "Average price",
+        "about": "About this bean",
+        "variety": "Variety",
+        "restockForm": {
+            "amount": "Amount received",
+            "date": "Received on",
+            "submit": "Restock",
+            "done": "{{kg}} kg added to stock."
+        },
+        "adjustForm": {
+            "counted": "Match a count",
+            "writeOff": "Write off",
+            "countedAmount": "Actual stock",
+            "writeOffAmount": "Amount to write off",
+            "countedSubmit": "Match",
+            "writeOffSubmit": "Write off",
+            "note": "Reason",
+            "difference": "{{kg}} kg from the record",
+            "after": "{{kg}} kg after writing off",
+            "countedDone": "Stock set to {{kg}} kg.",
+            "writeOffDone": "{{kg}} kg written off."
         }
     },
     "pricing": {
@@ -2445,14 +2496,13 @@
         "addSamplesHint": "Add as many coffees as you need for this session — no fixed count. Pick roasts and/or free labels.",
         "addSamplesHintRoast": "Pick from completed roasts. Multi-select allowed.",
         "editSamplesHintRoast": "Pick the roast to link to this sample.",
-        "addSamplesHintCustom": "Enter a label for coffees not linked to a roast.",
         "addSamplesEmpty": "Select at least one roast or enter a label.",
         "addSamplesEmptyRoast": "Select at least one roast.",
         "addSamplesEmptyCustom": "Enter a sample label.",
         "freeLabel": "Custom sample label",
         "freeLabelPlaceholder": "e.g. Blind A, Competition lot…",
         "noRoasts": "No completed roasts yet.",
-        "noSamples": "This session has no samples yet. Add coffees first, then open one session QR for everyone.",
+        "noSamples": "This session has no samples yet.",
         "noRoastLink": "—",
         "add": "Add",
         "adding": "Adding…",
@@ -2469,10 +2519,10 @@
         "deleteSampleConfirm": "Remove this sample from the session?",
         "qrHint": "Scan or open the session link on a phone.",
         "sessionQr": "Session QR",
-        "sessionQrHint": "One link for the whole session. Multiple cuppers can open the same QR at once and each pick samples to score.",
+        "sessionQrHint": "Scan with a phone to score.",
         "sessionQrNeedSamples": "Add at least one sample before sharing the session QR.",
         "sessionPanelTitle": "Session link",
-        "sessionPanelBody": "1 session · N participants. Samples live in the session; everyone cups in parallel from the same QR.",
+        "sessionPanelBody": "Everyone scores at the same time from one QR.",
         "sessionLinkActive": "Link active",
         "sessionLinkNone": "No link yet",
         "copyLink": "Copy link",
@@ -2505,7 +2555,7 @@
         "scaleCustom": "Custom",
         "fieldOptions": "Choices",
         "fieldOptionsPlaceholder": "Pass, Fail",
-        "fieldNonScoreHint": "Pass/Fail and choices are recorded. Only score fields add to the total.",
+        "fieldNonScoreHint": "Only score fields add to the total.",
         "formsBack": "Sessions",
         "newForm": "New form",
         "formName": "Form name",
@@ -2537,7 +2587,6 @@
         "resultsShareTitle": "Session results",
         "resultsShareBody": "Share this link so cuppers can see rankings, averages, and descriptors. Token-only — not a public feed.",
         "resultsQr": "Results QR",
-        "resultsQrHint": "Scan to open the results summary on a phone.",
         "resultsLinkPreparing": "Preparing results link…",
         "resultsLinkError": "Could not prepare results link."
     },
@@ -2649,8 +2698,8 @@
             "editTitle": "Edit product",
             "newTitle": "New product",
             "name": "Name",
-            "netWeight": "Net (g)",
-            "yield": "Yield %",
+            "netWeight": "Net weight",
+            "yield": "Yield",
             "source": "Bean / Blend",
             "sourceNone": "None (non-coffee)",
             "beanGroup": "Single origin",
@@ -2664,7 +2713,6 @@
             "deleteStockWarning": "Current stock is {{n}} units.",
             "archived": "Product archived.",
             "deleted": "Product deleted.",
-            "showArchived": "Show archived ({{n}})",
             "restore": "Unarchive",
             "col": {
                 "name": "Name",
@@ -2672,7 +2720,12 @@
                 "weight": "Net",
                 "stock": "In stock",
                 "action": ""
-            }
+            },
+            "namePlaceholder": "e.g. House Blend 200g",
+            "nameExample": "House Blend 200g",
+            "nameRequired": "Enter a product name",
+            "netWeightRequired": "Enter a weight of 1 g or more",
+            "yieldRange": "Enter a number from 1 to 100"
         },
         "channel": {
             "intro": "Connect a store with API keys. Credentials are stored server-side only and never sent to the desktop app after save.",
@@ -2749,7 +2802,8 @@
         "tabs": {
             "green": "Green",
             "roasted": "Roasted (bulk)",
-            "products": "Products"
+            "products": "Products",
+            "blend": "Blends"
         },
         "locked": {
             "cta": "Upgrade plan",
@@ -2772,23 +2826,18 @@
             "singleBadge": "Single",
             "unknownBean": "(deleted bean)",
             "unknownBlend": "(deleted blend)",
-            "searchPlaceholder": "Search roasted stock…",
             "noMatch": "No matching roasted stock.",
             "total": "Total {{kg}} kg",
             "col": {
                 "name": "Name",
                 "type": "Type",
-                "stock": "On hand",
-                "status": "Status"
-            },
-            "adjust": "Adjust"
+                "stock": "On hand"
+            }
         },
         "products": {
             "inbound": "Inbound",
             "unitSuffix": "bags",
-            "empty": "No products yet. Register a sellable SKU to track bag stock.",
             "shortageWarning": "Bulk roasted is short by {{kg}}kg on paper. Inbound completed — check stock and adjust.",
-            "searchPlaceholder": "Search products…",
             "noMatch": "No matching products.",
             "sourceNone": "—",
             "col": {
@@ -2798,7 +2847,8 @@
                 "weight": "Net",
                 "stock": "In stock"
             },
-            "adjust": "Adjust"
+            "inboundUnits": "Bags to add",
+            "about": "Product info"
         },
         "blending": {
             "title": "Post-roast blending",
@@ -2813,18 +2863,10 @@
             "note": "Note (optional)"
         },
         "adjust": {
-            "title": "Adjust stock",
-            "adjustment": "Adjustment",
-            "writeOff": "Write-off",
-            "amount": "Amount",
-            "reason": "Reason",
-            "submit": "Save",
-            "grams": "g",
-            "units": "bags",
-            "writeOffPlaceholder": "e.g. spoilage, sample",
-            "adjustPlaceholder": "e.g. recount",
-            "currentStock": "On hand: {{stock}}",
-            "exceedsStock": "Exceeds stock ({{amount}} available)"
+            "differenceUnits": "{{n}} bags from the record",
+            "afterUnits": "{{n}} bags after write-off",
+            "countedDoneUnits": "Stock set to {{n}} bags.",
+            "writeOffDoneUnits": "Wrote off {{n}} bags."
         },
         "event": {
             "roast_inbound": "Roast inbound",
@@ -2837,18 +2879,46 @@
             "order_fulfillment": "Order fulfillment",
             "order_cancel": "Order cancel"
         },
-        "blendDeduction": "{{name}} blend deduction"
+        "blendDeduction": "{{name}} blend deduction",
+        "entry": {
+            "preview": "Preview",
+            "needBeans": {
+                "title": "Add green coffee first",
+                "blend": "A blend is made from the beans you add.",
+                "roasted": "Roast your beans and save, and the roasted stock shows up here."
+            },
+            "green": {
+                "title": "Add your first bean",
+                "description": "Type a name and the origin and process fill in from it."
+            },
+            "blend": {
+                "title": "Make your first blend",
+                "description": "Pick beans and ratios to see how much your current stock can roast.",
+                "exampleName": "House Blend",
+                "ifRoasted": "If you roast all {{kg}} kg",
+                "used": "Used",
+                "left": "Left",
+                "limiting": "{{name}} runs out first."
+            },
+            "roasted": {
+                "title": "Saved roasts add up here",
+                "description": "If you already have roasted coffee, enter how much is left.",
+                "item": "Roasted coffee",
+                "pick": "Select a bean or blend",
+                "submit": "Save stock",
+                "startRoast": "Start a roast"
+            },
+            "products": {
+                "title": "Add your first product",
+                "description": "Link a bean or blend, and packing takes the coffee out of bulk stock.",
+                "submit": "Add product",
+                "done": "Product added.",
+                "bagsNow": "The {{kg}} kg in bulk now makes {{n}} bags.",
+                "noBulk": "There is no bulk stock of this coffee yet. Save a roast to see how many bags it makes."
+            }
+        }
     },
     "inventoryAsset": {
-        "totalLabel": "Total green inventory value",
-        "summary": "{{evaluated}} evaluated",
-        "summaryWithMissing": "{{evaluated}} evaluated · {{missing}} missing cost",
-        "missingCost": "No unit cost",
-        "missingCostCount": "{{count}} missing cost",
-        "missingCostHint": "No unit cost — add cost on restock or edit",
-        "masterFallbackHint": "No purchase cost history · using master unit cost",
-        "avgCost": "Avg cost",
-        "stockValue": "Stock value",
         "error": "Value unavailable"
     },
     "errors": {
@@ -2890,7 +2960,6 @@
         "hide": "Hide {{name}}",
         "restore": "Restore {{name}}",
         "showArchived": "Show archived ({{n}})",
-        "archived": "Archived",
         "unarchive": "Unarchive"
     },
     "themeSelect": {

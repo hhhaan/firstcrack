@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOST_TICK_MS, shouldAcceptTick } from './poll-tick-gate';
 
-/** tick 도착 시각 목록을 게이트에 통과시켜 수락된 시각만 반환 */
 const acceptedTimes = (arrivals: number[], pollIntervalMs: number, start = 0): number[] => {
     let last = start;
     const accepted: number[] = [];

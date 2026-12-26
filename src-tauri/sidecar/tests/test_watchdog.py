@@ -7,10 +7,6 @@ import unittest.mock as mock
 import pytest
 
 
-# ---------------------------------------------------------------------------
-# _pid_alive
-# ---------------------------------------------------------------------------
-
 class TestPidAlive:
     def test_own_pid_is_alive(self):
         from main import _pid_alive
@@ -38,10 +34,6 @@ class TestPidAlive:
         with mock.patch("main.os.kill", side_effect=ProcessLookupError(3, "No such process")):
             assert _pid_alive(os.getpid()) is False
 
-
-# ---------------------------------------------------------------------------
-# parent_watchdog
-# ---------------------------------------------------------------------------
 
 class TestWatchdogTaskReference:
     async def test_task_stored_on_app(self, monkeypatch):
@@ -112,10 +104,6 @@ class TestParentWatchdog:
         manager.disconnect.assert_not_awaited()
 
 
-# ---------------------------------------------------------------------------
-# /shutdown endpoint
-# ---------------------------------------------------------------------------
-
 class TestShutdownEndpoint:
     async def test_shutdown_returns_200(self, monkeypatch):
         from aiohttp.test_utils import TestClient, TestServer
@@ -130,10 +118,6 @@ class TestShutdownEndpoint:
                 assert resp.status == 200
         app["manager"].disconnect.assert_awaited()
 
-
-# ---------------------------------------------------------------------------
-# _exit_if_parent_dead
-# ---------------------------------------------------------------------------
 
 class TestExitIfParentDead:
     def test_absent_parent_pid_allows_direct_dev_run(self, monkeypatch):

@@ -53,7 +53,6 @@ const renderReplay = async (initial: Partial<ReplayControlInputs> = {}) => {
         render,
         writeHeater,
         cancelUnsentHeater,
-        /** Holds the next writeHeater call open until the returned resolver runs. */
         holdNextWrite: () => {
             let resolve!: (applied: number | null) => void;
             writeHeater.mockImplementationOnce(() => new Promise<number | null>((r) => (resolve = r)));

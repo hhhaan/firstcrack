@@ -59,12 +59,12 @@ class HbSim:
     def plug(self, other: bool = False) -> None:
         self.unplug()
         port = self._ports[other]
-        if os.path.lexists(port) and not os.path.islink(port):
+        if os.path.lexists(port) and not Path(port).is_symlink():
             raise FileExistsError(f"{port} is not a simulator port")
         master, slave = os.openpty()
         tty.setraw(slave)
         Path(port).unlink(missing_ok=True)  # Left by a killed run.
-        os.symlink(os.ttyname(slave), port)
+        Path(port).symlink_to(os.ttyname(slave))
         self._master, self.port = master, port
         self._thread = threading.Thread(target=self._serve, args=(master, slave), daemon=True)
         self._thread.start()

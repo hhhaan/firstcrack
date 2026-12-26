@@ -109,6 +109,8 @@ class ConnectionIncident:
     last_good_timestamp: float | None = None
     prolonged_reported: bool = False
     failure_reported: bool = False
+    # failure_reported와 달리, 중복 창에 막히지 않고 실제로 Sentry에 보낸 경우만.
+    failure_sent: bool = False
 
     def context(self) -> dict[str, Any]:
         return {

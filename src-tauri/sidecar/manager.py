@@ -11,8 +11,9 @@ from collections.abc import Callable
 import sentry_sdk
 
 import config
+import sentry_config
 from adapters import make_adapter
-from adapters.base import Reading
+from adapters.base import DeviceNotFound, Reading
 from control_guard import ControlRangeError, ControlUnavailable, clamp_command, door_interlock
 import door_shadow
 import machine_capability
@@ -21,7 +22,7 @@ from giesen_airflow import reconcile_airflow_override_units, upgrade_saved_airfl
 from diagnostic_capture import ATTACHMENT_FILENAME, DiagnosticCapture
 from connection_environment import ConnectionEnvironment
 from hardware_diagnostics import (
-    ConnectionIncident, SensorReadError, failure_tags,
+    ConnectionIncident, SensorReadError, exception_chain, failure_tags,
     hardware_fingerprint as _hardware_sentry_fingerprint, s7_diagnostics,
 )
 
@@ -141,7 +142,6 @@ def _format_connection_error(
     msg = str(exc)
     exc_type = type(exc).__name__
 
-    # ── 라이브러리/드라이버 미설치 ──────────────────────────────────────
     if "No module named 'snap7'" in msg:
         return "snap7 라이브러리가 설치되지 않았습니다. 설치 가이드를 확인하세요."
     if "No module named 'pymodbus'" in msg:
@@ -151,7 +151,6 @@ def _format_connection_error(
     if "No module named 'websockets'" in msg:
         return "websockets 라이브러리가 설치되지 않았습니다."
 
-    # ── 시리얼 포트 (MODBUS RTU, Kaleido Serial, Center 301, TC4) ─────────────
     if protocol in ("center301", "tc4") or (protocol in ("modbus", "kaleido", "phidget_modbus") and params.get("mode", "").lower() in (
         "rtu",
         "ascii",
@@ -165,13 +164,11 @@ def _format_connection_error(
         if "Permission denied" in msg:
             return f"시리얼 포트 '{comport}' 접근 권한이 없습니다. (Linux: sudo usermod -aG dialout $USER)"
 
-    # ── Phidget 장치 미연결 ──────────────────────────────────────────────
     if "PhidgetException" in exc_type or "EPHIDGET" in msg or "Not Attached" in msg:
         return "Phidget 장치가 감지되지 않습니다. USB 연결과 시스템 드라이버 설치를 확인하세요."
     if "Phidget" in exc_type and ("Timeout" in msg or "timed out" in msg.lower()):
         return "Phidget 장치 응답 없음. USB 케이블과 시스템 드라이버를 확인하세요."
 
-    # ── 네트워크 연결 실패 ───────────────────────────────────────────────
     if "Connection refused" in msg:
         host = params.get("host", "")
         port = params.get("port", "")
@@ -198,12 +195,10 @@ def _format_connection_error(
     if "Network is unreachable" in msg or "No route to host" in msg:
         return f"호스트({params.get('host', '')})에 도달할 수 없습니다. 네트워크 연결을 확인하세요."
 
-    # ── S7 PLC 연결 확인 실패 (snap7 connected=False) ───────────────────
     if "S7 연결 실패" in msg or ("S7" in msg and "연결" in msg):
         host = params.get("host", "")
         return f"S7 PLC({host}) 연결 실패. rack/slot 값과 머신 전원을 확인하세요."
 
-    # ── MODBUS 연결 확인 실패 ────────────────────────────────────────────
     if "MODBUS 연결 실패" in msg:
         if params.get("mode", "tcp").lower() in ("tcp", "udp"):
             return f"MODBUS {params.get('mode', 'tcp').upper()} 연결 실패 ({params.get('host')}:{params.get('port')}). IP와 포트를 확인하세요."
@@ -211,7 +206,6 @@ def _format_connection_error(
             f"MODBUS RTU 연결 실패 ({params.get('comport')}). 시리얼 포트를 확인하세요."
         )
 
-    # ── 연결은 됐지만 첫 read부터 실패 (설정 불일치 의심) ──────────────────
     if first_read_failure and protocol == "modbus":
         if params.get("mode", "tcp").lower() in ("tcp", "udp"):
             return "연결됐지만 장치가 응답하지 않습니다. Unit ID와 레지스터 설정을 확인하세요."
@@ -220,7 +214,6 @@ def _format_connection_error(
             "연결 방식(RTU/ASCII)·Baud Rate·Unit ID를 확인하세요."
         )
 
-    # ── fallback: 원본 메시지 ────────────────────────────────────────────
     return msg
 
 
@@ -358,7 +351,35 @@ def _merge_connect_params(
                 for channel in channels
             ]
     reconcile_airflow_override_units(defaults, channels_before_overrides, merged)
+    for prefix, role in (("bt", "BT"), ("et", "ET")):
+        if f"{prefix}_calibration" in params:
+            _apply_calibration(merged, role, merged.pop(f"{prefix}_calibration"))
     return merged
+
+
+_CALIBRATION_KEYS = {"multiplier", "raw_offset", "compensation", "preserve_precision"}
+
+
+def _apply_calibration(merged: dict[str, Any], role: str, calibration: Any) -> None:
+    """Put an imported sensor correction on a preset's own BT or ET channel.
+
+    The address stays the preset's. The adapter checks the numbers when it is built.
+    """
+    if not isinstance(calibration, dict) or not calibration.keys() <= _CALIBRATION_KEYS:
+        raise ValueError(f"{role} calibration must only contain {sorted(_CALIBRATION_KEYS)}")
+    registers = merged.get("modbus_registers")
+    if isinstance(registers, dict) and isinstance(registers.get(role), dict):
+        merged["modbus_registers"] = {**registers, role: {**registers[role], **calibration}}
+        return
+    channels = merged.get("channels")
+    if not isinstance(channels, list) or not any(
+        isinstance(channel, dict) and channel.get("role") == role for channel in channels
+    ):
+        raise ValueError(f"{role} calibration is not available for this model")
+    merged["channels"] = [
+        {**channel, **calibration} if isinstance(channel, dict) and channel.get("role") == role else channel
+        for channel in channels
+    ]
 
 
 def _modbus_channel_from_template(template: Any, register: int) -> dict[str, Any]:
@@ -428,6 +449,9 @@ class RoasterManager:
         self._ror_window_secs: float = config.ROR_WINDOW_SECS
         # reset_roast 구간. control write를 막는다 (#270).
         self._resetting: bool = False
+        # Charge(/start)부터 /reset(웹뷰가 Drop 직후 보냄)·연결 변경까지 True.
+        # 기기 미발견 연결 실패를 로스팅 전(warning)과 로스팅 중(error)으로 나눈다.
+        self._roast_active: bool = False
         # once=True 캡처가 이미 나간 event. 성공/disconnect 때 비운다.
         self._hw_alerts_sent: set[str] = set()
         self._connection_failures_sent: set[tuple[str, ...]] = set()
@@ -489,6 +513,19 @@ class RoasterManager:
                     },
                 )
                 return
+            # 끊김↔복구가 반복되면 사고마다 dedupe가 초기화된다 (FC-A: 10분에 70건).
+            # 사고와 무관하게 같은 fingerprint는 창 안에서 한 번만 Sentry·Slack으로 보낸다.
+            suppressed = sentry_config.DUPLICATES.admit(sentry_config.fingerprint_key(fingerprint))
+            if suppressed is None:
+                sentry_sdk.add_breadcrumb(
+                    category="hardware",
+                    message=f"{event} (rate limited)",
+                    level="error",
+                    data={"roaster": self._roaster_key, "protocol": self._protocol, **tags},
+                )
+                return
+            if connection_failure and self._connection_incident is not None:
+                self._connection_incident.failure_sent = True
             scrubbed = _scrub_hardware_exception(exc)
             facts = {
                 "protocol": self._protocol,
@@ -503,12 +540,18 @@ class RoasterManager:
             }
             incident_facts = self._connection_incident.context() if self._connection_incident else {}
             with sentry_sdk.new_scope() as scope:
+                scope.set_level(self._hardware_error_level(exc, event))
                 scope.set_tag("roaster", self._roaster_key)
                 scope.set_tag("protocol", self._protocol)
                 scope.set_tag("event", event)
+                scope.set_tag("roast_active", "true" if self._roast_active else "false")
                 for key, value in tags.items():
                     scope.set_tag(key, value)
                 scope.set_context("sidecar", facts)
+                scope.set_extra(sentry_config.ADMITTED_MARKER, True)
+                if suppressed:
+                    scope.set_extra("duplicates_suppressed", suppressed)
+                    scope.set_extra("duplicate_window_s", int(sentry_config.DUPLICATES.window_s))
                 scope.set_context("connection_environment", self._environment.context(self._adapter))
                 diagnostics = s7_diagnostics(exc)
                 if diagnostics:
@@ -557,6 +600,16 @@ class RoasterManager:
             _log.exception("_capture_hardware_error failed (event=%s)", event)
             pass
 
+    def _hardware_error_level(self, exc: BaseException, event: str) -> str:
+        """Before any Charge, a roaster that cannot be found yet is a setup problem, not a lost roast."""
+        if (
+            event in {"connect_failed", "reconnect_failed"}
+            and not self._roast_active
+            and any(isinstance(cause, DeviceNotFound) for cause in exception_chain(exc))
+        ):
+            return "warning"
+        return "error"
+
     def _begin_connection_incident(self, exc: Exception, event: str, started_at: float | None = None) -> None:
         try:
             if self._connection_incident is None:
@@ -600,7 +653,8 @@ class RoasterManager:
             return
         self._connection_incident = None
         self._connection_failures_sent.clear()
-        if not incident.failure_reported and not incident.prolonged_reported:
+        # A failure that the duplicate window kept out of Sentry has no issue to pair with.
+        if not incident.failure_sent and not incident.prolonged_reported:
             return
         try:
             facts = {**incident.context(), "fresh_read_validated": True,
@@ -709,6 +763,7 @@ class RoasterManager:
                 await self._disconnect_internal()
             self._connection_epoch += 1
             self._machine_id = machine_id
+            self._roast_active = False
 
             reg = ROASTER_REGISTRY.get(roaster_key)
             if reg is None:
@@ -825,6 +880,7 @@ class RoasterManager:
         self._adapter = None
         self._connected = False
         self._resetting = False
+        self._roast_active = False
         self._last_applied = {}
         self._roaster_key = ""
         self._protocol = ""
@@ -1278,6 +1334,7 @@ class RoasterManager:
     async def start_roast(self) -> None:
         """UI의 Charge 버튼과 연동. 어댑터가 지원하면 타이머를 리셋하고, RoR 윈도우를 초기화."""
         async with self._lock:
+            self._roast_active = True
             self._reset_probe_filters()
             self._ror_warmup = config.ROR_WARMUP_READS
             if self._adapter is not None and hasattr(self._adapter, "start_roast"):
@@ -1286,6 +1343,8 @@ class RoasterManager:
     async def reset_roast(self) -> None:
         """배치 계산 상태를 초기화한다. 재연결을 통한 예열 복귀는 가상 머신만 한다."""
         async with self._lock:
+            # 웹뷰는 Drop 직후 /reset을 보낸다. 다음 배치 예열 중 기기 미발견은 로스팅 전으로 본다.
+            self._roast_active = False
             self._reset_probe_filters()
             self._ror_warmup = config.ROR_WARMUP_READS
             if self._adapter is None:
@@ -1459,8 +1518,6 @@ class RoasterManager:
         result["action"] = action
         self._record_door_probe(action, result)
         return result
-
-    # ── Door shadow: judges beside the frontend, never writes ──────────────
 
     def set_door_shadow(self, context: door_shadow.Context) -> None:
         """The frontend's facts for the shadow judgment. No machine I/O."""

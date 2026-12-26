@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** Leading edge. The first call runs; further calls wait out the interval. */
 export const createLeadingGate = (intervalMs: number, now: () => number = Date.now) => {
     let last = Number.NEGATIVE_INFINITY;
     return () => {
@@ -11,7 +10,6 @@ export const createLeadingGate = (intervalMs: number, now: () => number = Date.n
     };
 };
 
-/** Locks the control for the interval after a press that is allowed through. */
 export const useLeadingLock = (intervalMs: number) => {
     const gate = useRef(createLeadingGate(intervalMs));
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

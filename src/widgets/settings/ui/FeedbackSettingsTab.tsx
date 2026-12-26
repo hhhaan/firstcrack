@@ -26,7 +26,6 @@ export function FeedbackSettingsTab() {
                 <SettingsSection.Header
                     icon={<Mail size={16} strokeWidth={1.8} />}
                     title={t('settings.tabs.feedback.contactTitle')}
-                    description={t('settings.tabs.feedback.contactDescription')}
                 />
                 <SettingsSection.Body className="flex flex-col gap-3">
                     <SettingsOptionRow tone="muted">
@@ -48,7 +47,6 @@ export function FeedbackSettingsTab() {
                 <SettingsSection.Header
                     icon={<ExternalLink size={16} strokeWidth={1.8} />}
                     title={t('settings.tabs.feedback.websiteTitle')}
-                    description={t('settings.tabs.feedback.websiteDescription')}
                 />
                 <SettingsSection.Body>
                     <Button

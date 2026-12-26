@@ -32,6 +32,5 @@ export const profileMachineOptions = (
     return new Map([...options].sort(([, a], [, b]) => a.name.localeCompare(b.name)));
 };
 
-/** A machine filter keeps only that machine's profiles. Profiles with no machine show under all machines. */
 export const matchesProfileMachine = (profile: ProfileMachineFields, filter: string): boolean =>
     filter === ALL_MACHINES || profile.machine_id === filter;

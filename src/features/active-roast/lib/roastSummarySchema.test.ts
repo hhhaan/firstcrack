@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRoastSummarySchema, type RoastSummaryForm } from './roastSummarySchema';
 
-/** Identity translator — assertions match on the key so no locale file is loaded. */
 const schema = buildRoastSummarySchema({ t: (key) => key, hasHandoff: false });
 
 const form = (overrides: Partial<RoastSummaryForm> = {}): RoastSummaryForm => ({

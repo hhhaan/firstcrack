@@ -3,7 +3,6 @@ import type { ReactNode, Ref } from 'react';
 type ModalScrollBodyProps = {
     ref?: Ref<HTMLDivElement>;
     children: ReactNode;
-    /** Extra classes on the overflow viewport (not the padded content). */
     className?: string;
     /**
      * Classes for the inner content node (padding lives here).
@@ -12,9 +11,6 @@ type ModalScrollBodyProps = {
     contentClassName?: string;
 };
 
-/**
- * Scroll region where padding is on the content, not the overflow viewport.
- */
 export function ModalScrollBody({
     ref,
     children,

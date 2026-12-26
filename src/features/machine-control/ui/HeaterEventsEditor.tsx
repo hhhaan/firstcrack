@@ -41,7 +41,6 @@ type Props = {
     /** ACK된 앞쪽 행. 실행 중에는 값을 바꿔도 다시 보내지 않는다. */
     lockedCount?: number;
     boundsNote?: string;
-    /** Maps an onApply rejection to a message; default is the generic save failure. */
     saveErrorMessage?: (error: unknown) => string | null;
     onClose: () => void;
     onApply: (events: ReplayEvent[] | null) => void | Promise<void>;
@@ -356,7 +355,6 @@ export const HeaterEventsEditor = ({
                                 onSelect={setSelected}
                             />
                         </div>
-                        <p className="m-0 text-[11px] leading-snug text-muted">{t('heaterEventsEditor.chartHint')}</p>
                         {rows[selected] && (
                             <div className="w-fit rounded bg-surface px-3 py-2 font-inconsolata text-[13px] text-secondary">
                                 <span className="font-semibold text-primary">

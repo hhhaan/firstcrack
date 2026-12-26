@@ -1,11 +1,12 @@
+import { ROASTER_REGISTRY } from '@entities/machine';
 import { describe, expect, it } from 'vitest';
-import { autoStatusFromReadings, createMachineAutoDetector, LORING_SMART_ROAST_AUTO } from './machineAutoEvent';
+import { autoStatusFromReadings, createMachineAutoDetector, isMachineAutoRoaster } from './machineAutoEvent';
 
 const push = (
     detector: ReturnType<typeof createMachineAutoDetector>,
     phase: string,
     autoStatus: number | null | undefined,
-    roasterKey: string | null = LORING_SMART_ROAST_AUTO,
+    roasterKey: string | null = 'loring_smart_roast_auto',
 ) => detector.push({ roasterKey, autoStatus, phase });
 
 describe('Loring auto bit', () => {
@@ -45,6 +46,14 @@ describe('Loring auto bit', () => {
         expect(push(detector, 'standby', 0, key).event).toBeNull();
         expect(push(detector, 'standby', 1, key).event).toBe('charge');
         expect(push(detector, 'roasting', 0, key).event).toBe('drop');
+    });
+
+    it('reads the bit on exactly the Loring presets', () => {
+        expect(Object.keys(ROASTER_REGISTRY).filter(isMachineAutoRoaster).sort()).toEqual([
+            'loring_smart_roast',
+            'loring_smart_roast_auto',
+            'virtual_loring_smart_roast',
+        ]);
     });
 
     it('ignores other machines and a payload with no auto channel', () => {

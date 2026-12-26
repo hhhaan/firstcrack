@@ -22,10 +22,6 @@ export type BuildNewBatchPayloadInput = {
     recurringInterval?: RecurrenceInterval | null;
 };
 
-/**
- * Assemble NewBatchData for AddBatchModal submit (pure).
- * Blend types clear beanId; single origin clears blendId.
- */
 export const buildNewBatchPayload = (input: BuildNewBatchPayloadInput): NewBatchData => {
     const isBlendType = input.batchType === 'Pre-roast Blend' || input.batchType === 'Post-roast Blend';
     if (!(isBlendType ? input.blendId : input.beanId)?.trim()) {

@@ -1,5 +1,6 @@
 import { inventoryStore } from '@shared/lib/inventoryStore';
 import { isOptimisticId, OptimisticIdRefusedError, refuseOptimisticBeanId } from '@shared/lib/optimistic-id';
+import { fetchAllRows } from '@shared/lib/postgrest';
 import { parseStockSummaryJson, type StockSummaryValues } from '@shared/lib/stock-calc';
 import { supabase } from '@shared/lib/supabase';
 import type { Database } from '@shared/types/database.types';
@@ -72,6 +73,39 @@ export const beanStockEventApi = {
     },
 
     /**
+     * Undo of a manual entry made seconds ago. A reversing row would leave the wrong purchase price
+     * in the weighted average cost, so the row itself goes. Roast deductions are never removed here.
+     */
+    removeManual: async (id: string): Promise<void> => {
+        const { error } = await supabase
+            .from('bean_stock_events')
+            .delete()
+            .eq('id', id)
+            .in('event_type', ['purchase', 'adjustment', 'write_off'])
+            .select('id')
+            // RLS hides a refused delete as zero rows; `single` turns that into an error.
+            .single();
+        if (error) throw error;
+    },
+
+    /** Green grams roasted per bean since `since`. */
+    getUsageByUser: async (userId: string, since: Date): Promise<Record<string, number>> => {
+        const rows = await fetchAllRows((from, to) =>
+            supabase
+                .from('bean_stock_events')
+                .select('bean_id, delta_grams')
+                .eq('user_id', userId)
+                .eq('event_type', 'roast')
+                .gte('created_at', since.toISOString())
+                .order('id')
+                .range(from, to),
+        );
+        const used: Record<string, number> = {};
+        for (const row of rows) used[row.bean_id] = (used[row.bean_id] ?? 0) - row.delta_grams;
+        return used;
+    },
+
+    /**
      * Atomic batch insert via RPC — bean events + optional roasted events in one TX.
      * Idempotent: duplicate (reference_id, bean_id) / roast_inbound pairs are silently skipped.
      * roastedEvents is a structural type (entities↔entities import forbidden).
@@ -130,7 +164,6 @@ export const beanStockEventApi = {
         return mapSummariesRecord((data ?? {}) as Record<string, unknown>);
     },
 
-    /** Purchase events with cost — client WAC input (minimal columns). */
     listPurchaseCostsByUser: async (
         userId: string,
     ): Promise<{ bean_id: string; delta_grams: number; cost_per_kg: number }[]> => {

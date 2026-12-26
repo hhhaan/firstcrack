@@ -10,7 +10,6 @@ import { formatElapsed } from '@shared/lib/format';
 import { deriveRoastMetrics } from '@shared/lib/roast-delta';
 import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { LogEntry } from '@shared/types/roast';
-// import type { LiveRoastPoint } from '../model/useSidecarPolling';
 
 export interface DevTimeResult {
     /** "m:ss (n%)" — 요약 모달용 (DTR을 따로 안 보여주는 곳) */
@@ -47,53 +46,9 @@ export const calcDevTime = (logEntries: LogEntry[], elapsed: number): DevTimeRes
     return { ...formatDevParts(metrics.devTimeSec, metrics.dtrPct), roastDurationSec: metrics.roastDurationSec };
 };
 
-// 30-second probe deltas are hidden; keep the calculation for restoration.
-// export interface DeltaResult {
-//     deltaBT: string | null;
-//     deltaET: string | null;
-// }
-//
-// /** ΔBT, ΔET — 30초 전 대비 현재 온도 변화량 (pre-charge 포인트 제외) */
-// export const calcDelta = (livePoints: LiveRoastPoint[], unit: TemperatureUnit): DeltaResult => {
-//     // allocation-free backward walk; no early exit — livePoints can have rare
-//     // out-of-order appends (see chart-pipeline-data.ts) and a full scan is cheap
-//     let currentIdx = -1;
-//     for (let i = livePoints.length - 1; i >= 0; i--) {
-//         if (livePoints[i].time >= 0) {
-//             currentIdx = i;
-//             break;
-//         }
-//     }
-//     if (currentIdx < 1) return { deltaBT: null, deltaET: null };
-//
-//     const current = livePoints[currentIdx];
-//     const targetTime = current.time - 30;
-//     let past = current;
-//     let bestDist = Number.POSITIVE_INFINITY;
-//     for (let i = currentIdx; i >= 0; i--) {
-//         const p = livePoints[i];
-//         if (p.time < 0) continue;
-//         const dist = Math.abs(p.time - targetTime);
-//         if (dist < bestDist) {
-//             bestDist = dist;
-//             past = p;
-//         }
-//     }
-//     if (past === current) return { deltaBT: null, deltaET: null };
-//     const dbt = toDisplayTemp(current.bt, unit) - toDisplayTemp(past.bt, unit);
-//     const det =
-//         current.et != null && past.et != null ? toDisplayTemp(current.et, unit) - toDisplayTemp(past.et, unit) : null;
-//     return {
-//         deltaBT: dbt.toFixed(1),
-//         deltaET: det != null ? det.toFixed(1) : null,
-//     };
-// };
-//
-
 export type TargetDeltaStatus = 'within' | 'over' | 'under';
 
 export interface TargetDeltaResult {
-    /** 표시 단위(°C/°F) 기준 delta */
     deltaDisplay: number;
     status: TargetDeltaStatus;
 }
@@ -101,7 +56,6 @@ export interface TargetDeltaResult {
 // ponytail: 밴드 ±2°C 하드코드 — 설정화(RoastSettings)는 수요 생기면
 const TARGET_DELTA_BAND_C = 2;
 
-/** 현재 BT − 타겟 곡선 BT(현재 시각 선형 보간). 타겟 곡선/BT 없으면 null. */
 export const calcTargetDelta = (
     rawBT: number | null,
     targetCurvePoints: { t: number; bt: number }[],
@@ -117,7 +71,6 @@ export const calcTargetDelta = (
     return { deltaDisplay: toDisplayTemp(rawBT, unit) - toDisplayTemp(targetBt, unit), status };
 };
 
-/** 이벤트 로그를 ECharts 마커 배열로 변환. 같은 화력을 다시 누른 표시는 뺀다. */
 export const buildEventMarkers = (logEntries: LogEntry[]): RoastEventMarker[] => [
     ...omitRepeatHeaterMarks(
         logEntries
@@ -147,7 +100,6 @@ export interface RoastLogDisplayEntry extends LogEntry {
     current?: boolean;
 }
 
-/** 로그 표시용 엔트리 배열 (현재 진행 중 표시 + 정렬) */
 export const buildRoastLogDisplayEntries = (
     logEntries: LogEntry[],
     roastEnded: boolean,

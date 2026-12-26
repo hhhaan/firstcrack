@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/cn';
+import { useAdvanceOnClose } from '@shared/lib/useAdvanceOnClose';
 import { selectCls } from '@shared/ui/form-styles';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import {
@@ -9,6 +10,7 @@ import {
     isValidElement,
     type ReactNode,
     type SelectHTMLAttributes,
+    useRef,
     useState,
 } from 'react';
 
@@ -16,7 +18,6 @@ import {
 const EMPTY = '\u0000';
 
 type FormSelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'children' | 'onChange'> & {
-    /** Outer wrapper (relative container for the trigger). */
     wrapperClassName?: string;
     children?: ReactNode;
     onChange?: (event: ChangeEvent<HTMLSelectElement>) => void;
@@ -96,7 +97,10 @@ export const FormSelect = forwardRef<HTMLButtonElement, FormSelectProps>(
         const current = value == null ? uncontrolled : String(value);
         const radixValue = current === '' ? EMPTY : current;
         const known = items.some((item) => !item.disabled && (item.value === '' ? EMPTY : item.value) === radixValue);
+        const wrapperRef = useRef<HTMLDivElement>(null);
+        const advance = useAdvanceOnClose(wrapperRef);
         const choose = (next: string) => {
+            advance.setPicked(true);
             const real = next === EMPTY ? '' : next;
             if (value == null) setUncontrolled(real);
             onChange?.(changeEvent(real, name));
@@ -107,10 +111,19 @@ export const FormSelect = forwardRef<HTMLButtonElement, FormSelectProps>(
 
         return (
             <div
+                ref={wrapperRef}
                 className={cn('relative min-w-0 w-full', wrapperClassName)}
                 {...(searchKeywords ? { 'data-form-select-keywords': searchKeywords } : {})}
             >
-                <Select value={known ? radixValue : ''} onValueChange={choose} disabled={disabled}>
+                <Select
+                    value={known ? radixValue : ''}
+                    onValueChange={choose}
+                    disabled={disabled}
+                    onOpenChange={(open) => {
+                        // Typing a letter on the closed field also picks, without a list to close.
+                        if (open) advance.setPicked(false);
+                    }}
+                >
                     <SelectTrigger
                         ref={ref}
                         onBlur={onBlur as FocusEventHandler<HTMLButtonElement> | undefined}
@@ -120,7 +133,7 @@ export const FormSelect = forwardRef<HTMLButtonElement, FormSelectProps>(
                     >
                         <SelectValue placeholder={placeholder} />
                     </SelectTrigger>
-                    <SelectContent className="z-[10060] max-h-72">
+                    <SelectContent className="z-[10060] max-h-72" onCloseAutoFocus={advance.onCloseAutoFocus}>
                         {blocks.map((block) => {
                             const rows = block.items.filter((item) => !(item.disabled && item.value === ''));
                             if (!rows.length) return null;

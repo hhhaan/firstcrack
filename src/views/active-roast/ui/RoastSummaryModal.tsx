@@ -44,7 +44,6 @@ import { RoastSummaryLiveStatus } from './RoastSummaryLiveStatus';
 export type { RoastSummaryData };
 
 export interface RoastSummaryModalHandle {
-    /** The Save button's path: validate the form as it stands, then `onSave`. */
     save: () => void;
 }
 
@@ -62,12 +61,10 @@ interface RoastSummaryModalProps {
     bbpEnabled?: boolean;
     ambientTemp?: number | null;
     ambientHumidity?: number | null;
-    /** Pre-selected bean from roast header / handoff */
     selectedBeanId?: string | null;
     selectedBlendId?: string | null;
     /** Existing schedule handoff — link UI is read-only */
     planBatchHandoff?: PlanBatchHandoff | null;
-    /** Schedule/inventory display name when beans list not resolved yet */
     fallbackBeanName?: string | null;
 }
 
@@ -173,7 +170,6 @@ export const RoastSummaryModal = ({
     const weightGrams = watch('weightGrams');
     const outputWeightKg = watch('outputWeightKg');
 
-    /** null until both green and measured output are present — then the real loss %. */
     const lossPreview = useMemo(() => {
         if (!Number.isFinite(weightGrams) || weightGrams <= 0) return null;
         if (
@@ -260,6 +256,7 @@ export const RoastSummaryModal = ({
                 onClose={onClose}
                 dismissable={false}
                 closeOnEscape={false}
+                focusFirstField={false}
                 labelledBy="roast-summary-modal-title"
                 overlayClassName="z-[10000] bg-[rgba(23,23,23,0.12)]"
                 contentClassName={`${modalPanel.formXl} relative`}
@@ -326,7 +323,7 @@ export const RoastSummaryModal = ({
                                     autoComplete="off"
                                     {...register('batchName')}
                                     placeholder={displayName ?? t('activeRoast.summary.batchNamePlaceholder')}
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[13px] font-(--font-body) outline-none box-border"
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[13px] font-(--font-body) outline-none box-border"
                                 />
                                 {batchNumbers && (
                                     <span
@@ -395,13 +392,12 @@ export const RoastSummaryModal = ({
                                 {...register('notes')}
                                 placeholder={t('activeRoast.summary.notesPlaceholder')}
                                 rows={3}
-                                className="w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[13px] font-(--font-body) resize-none outline-none box-border"
+                                className="w-full px-3 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[13px] font-(--font-body) resize-none outline-none box-border"
                             />
                         </div>
                     </div>
 
                     <div className="min-w-0">
-                        {/* ── Link: schedule batch or ad-hoc ── */}
                         {!starter && (
                             <div className="mb-3.5">
                                 <div className={sectionLabelClass}>{t('activeRoast.summary.link')}</div>
@@ -516,16 +512,12 @@ export const RoastSummaryModal = ({
                             </label>
                         )}
 
-                        {/* ── Bean ── */}
                         {(showBeanPicker || showBeanReadonly) && (
                             <div className="mb-3.5">
                                 <div className={sectionLabelClass}>{t('activeRoast.summary.bean')}</div>
 
                                 {showBeanPicker ? (
                                     <>
-                                        <p className="text-[11px] text-muted leading-snug mb-1.5">
-                                            {t('activeRoast.summary.beanComboboxHint')}
-                                        </p>
                                         <div
                                             className={
                                                 errors.beanLabel || errors.beanId
@@ -620,7 +612,7 @@ export const RoastSummaryModal = ({
                                         data-testid="roast-summary-weight"
                                         {...register('weightGrams', { valueAsNumber: true })}
                                         placeholder="0.0"
-                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                     />
                                 </div>
                                 <div className="min-w-0">
@@ -633,7 +625,7 @@ export const RoastSummaryModal = ({
                                         step={0.01}
                                         {...register('outputWeightKg', { valueAsNumber: true })}
                                         placeholder="0.00"
-                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                     />
                                 </div>
                             </div>
@@ -663,7 +655,7 @@ export const RoastSummaryModal = ({
                                     {...register('colorWhole')}
                                     placeholder="58.4, 59.1"
                                     aria-invalid={Boolean(errors.colorWhole)}
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border"
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[15px] font-inconsolata outline-none box-border"
                                 />
                                 {errors.colorWhole && <p className={formErrorCls}>{errors.colorWhole.message}</p>}
                             </div>
@@ -680,7 +672,7 @@ export const RoastSummaryModal = ({
                                     {...register('colorGround')}
                                     placeholder="58.4, 59.1"
                                     aria-invalid={Boolean(errors.colorGround)}
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border"
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[15px] font-inconsolata outline-none box-border"
                                 />
                                 {errors.colorGround && <p className={formErrorCls}>{errors.colorGround.message}</p>}
                             </div>
@@ -766,7 +758,7 @@ export const RoastSummaryModal = ({
                             data-testid="roast-summary-discard-dont-ask"
                             checked={dontAskAgain}
                             onChange={(e) => setDontAskAgain(e.target.checked)}
-                            className="h-4 w-4 accent-primary"
+                            className="h-4 w-4"
                         />
                         {t('activeRoast.summary.discardDontAskAgain')}
                     </label>

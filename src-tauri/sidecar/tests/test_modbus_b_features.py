@@ -55,11 +55,6 @@ def _written(client):
     return client.write_register.await_args.args[1]
 
 
-# ---------------------------------------------------------------------------
-# Machine formulas
-# ---------------------------------------------------------------------------
-
-
 class TestCoffedSr5:
     """Coffed/SR5_manual.aset: slider 1 writeSingle([1,1,{}]) factor 21 offset 2700 (airflow),
     slider 4 writeSingle([2,53,{}]) factor 100 (gas)."""
@@ -267,11 +262,6 @@ class TestAtillaFc16Single:
             await _write(_single(2260, 0, 100, fc16_single=True, multiplier=1000), 70, role="fan")
 
 
-# ---------------------------------------------------------------------------
-# Refusal and validation
-# ---------------------------------------------------------------------------
-
-
 class TestWriteRefusal:
     async def test_negative_raw_on_a_single_register_is_refused_not_wrapped(self):
         spec = _single(5, 0, 100, raw_offset=-50)
@@ -381,11 +371,6 @@ class TestReadChannelValidation:
                 build()
 
 
-# ---------------------------------------------------------------------------
-# Temperature unit bit and FC2 channels
-# ---------------------------------------------------------------------------
-
-
 _BT = {"BT": {"register": 4096, "func": 3, "unit_id": 1, "div": 1, "mode": "C"}}
 _PRIMO_UNIT = {"func": 2, "register": 2065, "unit_id": 1, "fahrenheit_when": 0}
 
@@ -460,11 +445,6 @@ class TestDiscreteInputChannel:
             reading = await adapter.read()
             assert reading.extra_readings[0]["value"] == expected
             adapter._client.read_discrete_inputs.assert_awaited_once_with(2065, count=1, device_id=1)
-
-
-# ---------------------------------------------------------------------------
-# Regression: channels without the new fields
-# ---------------------------------------------------------------------------
 
 
 class TestUnchangedWithoutNewFields:

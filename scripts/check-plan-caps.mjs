@@ -18,7 +18,6 @@ const sql = (file) => readFileSync(file, 'utf8').replace(/--[^\n]*|\/\*[\s\S]*?\
 const definition = (fnName) =>
     new RegExp(String.raw`CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:public|private)\.)?${fnName}\s*\(`, 'i');
 
-/** Newest migration that DEFINES the function (not just calls it). */
 const latestDefining = (fnName) => {
     const file = migrations.find((name) => definition(fnName).test(sql(`${MIGRATIONS_DIR}/${name}`)));
     if (!file) fail(`no migration defines ${fnName}()`);

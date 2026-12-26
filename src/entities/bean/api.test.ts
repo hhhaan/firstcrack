@@ -10,7 +10,6 @@ import { beanApi } from './api';
 
 type Result = { data: unknown; error: unknown };
 
-/** Supabase builder: every method chains, and the terminal call resolves to `result`. */
 const chain = (result: Result) => {
     const q: Record<string, ReturnType<typeof vi.fn>> = {};
     for (const m of ['insert', 'update', 'select', 'eq']) q[m] = vi.fn(() => q);

@@ -1,7 +1,3 @@
-/**
- * Injected before app loads — stubs Tauri plugins so the real Vite entry works in Chromium.
- */
-
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 

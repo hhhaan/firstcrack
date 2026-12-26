@@ -151,7 +151,6 @@ async def test_giesen_w6a_virtual_matches_the_real_key():
     }
     sample = await manager.read_temperatures()
     assert sample["fan"] is not None and sample["drum"] is not None
-    # Same readout strip as the real key: every extra channel, in order, with a value.
     extras = [c for c in live._merged_params["channels"] if c["role"] not in {"BT", "ET", "heater", "fan", "drum"}]
     assert [(r["id"], r["label"], r["unit"], bool(r.get("record_only"))) for r in sample["extra_readings"]] == [
         (c["role"], c["label"], c["unit"], bool(c.get("record_only"))) for c in extras

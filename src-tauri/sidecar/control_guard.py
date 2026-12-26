@@ -78,21 +78,12 @@ def clamp_command(
     return clamped
 
 
-# Mirrors the frontend floors (HOPPER_WAIT_FLOOR_MS 60 s after Drop, DISCHARGE_FLOOR_SEC 180 s
-# after Charge in useReplayControl.ts). Duplicated across languages; change both together.
+# Mirrors the frontend floors (TURNAROUND_FLOOR_MS 60 s after Drop in batchTurnaround.ts,
+# DISCHARGE_FLOOR_SEC 180 s after Charge in useDoorAutomation.ts). Duplicated across languages; change both together.
 # Beans charged while the drum is still emptying land straight in the cooling tray.
 FILL_OPEN_AFTER_DISCHARGE_SECS = 60.0
 # No real roast drops within three minutes of Charge.
 DISCHARGE_OPEN_AFTER_FILL_SECS = 180.0
-
-# 문 명령(DB2.30)을 보내도 되는 S7 머신. 프런트 supportsDischargeOpen(replay.ts)과 같이 바꾼다.
-# 근거: Artisan Giesen/W45A.aset, W60A.aset, W30A_PRO.aset. W30A 기본형에는 문 명령이 없다.
-DOOR_COMMAND_ROASTERS = frozenset({"giesen_w45a_w60a", "giesen_w30a_pro"})
-# 쿨링팬·교반기만 있는 S7 머신. Artisan Giesen/{W1A,W1E,W6A,W6E,W15A,W15E,W30A}.aset:
-# setDBbool(3,0,0,x), setDBbool(3,0,1,x) 한 번씩. DB2.30 명령 워드를 쓰지 않는다.
-# Sample WPE/WPG 프리셋에는 이 버튼이 없어 giesen_sample 은 넣지 않는다.
-# 프런트 COOLING_BIT_ROASTERS(replay.ts)와 같이 바꾼다.
-COOLING_BIT_ROASTERS = frozenset({"giesen_w1", "giesen_standard", "giesen_w15a", "giesen_w15e", "giesen_w30a"})
 
 # action → (earlier open it must wait for, floor, rejection message)
 _DOOR_OPEN_FLOORS: dict[str, tuple[str, float, str]] = {

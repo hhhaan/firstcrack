@@ -4,7 +4,6 @@ export type PanelResizeOptions = {
     width: number;
     min: number;
     max: number;
-    /** When set, a drag lands on one of these widths instead of tracking the pointer. */
     stops?: readonly number[];
     onWidthChange: (width: number) => void;
 };
@@ -15,7 +14,6 @@ const nearestStop = (stops: readonly number[], start: number, next: number) => {
     return [...stops].reverse().find((stop) => stop < start) ?? start;
 };
 
-/** Resize a panel to the right of its divider. */
 export const usePanelResize = ({ width, min, max, stops, onWidthChange }: PanelResizeOptions) => {
     const dragRef = useRef<{ x: number; width: number } | null>(null);
     const changeWidth = (next: number, start = width) =>

@@ -32,7 +32,6 @@ type ProfileFormBodyProps = {
     isValid: boolean;
     saveConflict: boolean;
     selectedSession: SessionSummaryRow | null;
-    /** Curve numbers — read-only, cut from the source session. */
     summary: SessionSummary | null;
     beans: Bean[];
     blends: BlendOption[];
@@ -176,7 +175,7 @@ export const ProfileFormBody = ({
                                 value={form.batch_size_kg}
                                 onChange={setField('batch_size_kg')}
                                 placeholder="0.0"
-                                className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-sm outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-sm outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                             />
                         </div>
                         <div className="min-w-0">
@@ -194,7 +193,7 @@ export const ProfileFormBody = ({
                                 value={form.loss_pct}
                                 onChange={setField('loss_pct')}
                                 placeholder="0.0"
-                                className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-sm outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-sm outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                             />
                         </div>
                     </div>

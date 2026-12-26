@@ -1,187 +1,63 @@
-import { useBeans } from '@entities/bean';
-import { activeBeans } from '@entities/bean/lib';
 import type { BlendWithComponents } from '@entities/blend';
-import { useCreateBlend, useUpdateBlend } from '@entities/blend';
-import { blendTotalRatio } from '@entities/blend/lib';
-import { useActiveWorkspace } from '@entities/organization';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { EMPTY_ARRAY } from '@shared/lib/empty';
-import { formErrorCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
-import { LinkButton } from '@shared/ui/LinkButton';
+import { formatKg } from '@shared/lib/format';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { BlendComponentRow } from '@widgets/add-blend-modal/ui/BlendComponentRow';
-import { useEffect, useMemo, useRef } from 'react';
-import { useFieldArray, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { type BlendForm, buildBlendFormSchema } from '../lib/schema';
+import { useBlendForm } from '../model/useBlendForm';
+import { BlendFields } from './BlendFields';
 
 type Props = {
-    open: boolean;
+    editing: BlendWithComponents | null;
     onClose: () => void;
-    editing?: BlendWithComponents | null;
+    onSaved: (blendId: string) => void;
 };
 
-export const AddBlendModal = ({ open, onClose, editing }: Props) => {
+/** Add or edit one blend. Mount it only while open. */
+export const AddBlendModal = ({ editing, onClose, onSaved }: Props) => {
     const { t } = useTranslation();
-    const blendFormSchema = useMemo(() => buildBlendFormSchema(t), [t]);
-    const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: beans = EMPTY_ARRAY } = useBeans(userId);
-    const pickerBeans = activeBeans(
-        beans,
-        editing?.blend_components.map((c) => c.bean_id),
-    );
-    const createBlend = useCreateBlend(userId);
-    const updateBlend = useUpdateBlend(userId);
-    const submitting = useRef(false);
-
-    const {
-        register,
-        handleSubmit,
-        control,
-        reset,
-        watch,
-        formState: { errors, isValid },
-    } = useForm<BlendForm>({
-        resolver: zodResolver(blendFormSchema),
-        mode: 'onChange',
-        defaultValues: {
-            name: '',
-            description: '',
-            components: [{ bean_id: '', ratio_pct: 100 }],
+    const form = useBlendForm({
+        editing,
+        onSaved: (id) => {
+            onSaved(id);
+            onClose();
         },
     });
 
-    const { fields, append, remove } = useFieldArray({ control, name: 'components' });
-
-    const components = watch('components');
-    const totalRatio = blendTotalRatio(components ?? []);
-
-    useEffect(() => {
-        if (!open) return;
-        if (editing) {
-            reset({
-                name: editing.name ?? '',
-                description: editing.description ?? '',
-                components: editing.blend_components.map((c) => ({
-                    bean_id: c.bean_id,
-                    ratio_pct: Number(c.ratio_pct),
-                })),
-            });
-        } else {
-            reset({
-                name: '',
-                description: '',
-                components: [{ bean_id: '', ratio_pct: 100 }],
-            });
-        }
-    }, [open, editing, reset]);
-
-    if (!open) return null;
-
-    const onSubmit = async (data: BlendForm) => {
-        if (submitting.current) return;
-        submitting.current = true;
-        try {
-            const blend = { name: data.name.trim(), description: data.description.trim() || null };
-            if (editing) {
-                await updateBlend.mutateAsync({ id: editing.id, fields: blend, components: data.components });
-            } else {
-                await createBlend.mutateAsync({ fields: blend, components: data.components });
-            }
-            onClose();
-        } catch {
-            // The global mutation toast reports it; the modal stays open.
-        } finally {
-            submitting.current = false;
-        }
+    const roastableNote = () => {
+        if (!form.roastable) return null;
+        const { maxGrams, inputs } = form.roastable;
+        if (maxGrams > 0) return t('beans.blend.modal.roastable', { kg: formatKg(maxGrams) });
+        return t('beans.blend.modal.short', { name: inputs.find((input) => input.effectiveGrams <= 0)?.beanName });
     };
 
     return (
-        <ModalShell onClose={onClose} labelledBy="add-blend-modal-title" contentClassName={modalPanel.formMd}>
-            <div className={modalHeaderChrome}>
-                <ModalHeader
-                    titleId="add-blend-modal-title"
-                    title={editing ? t('beans.blend.modal.titleEdit') : t('beans.blend.modal.titleCreate')}
-                    onClose={onClose}
-                    className="px-8 pt-6 pb-5"
-                />
-            </div>
-
-            <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                <ModalScrollBody contentClassName="p-8 space-y-5">
-                    <div>
-                        <label className={labelCls}>{t('beans.blend.modal.nameLabel')}</label>
-                        <input
-                            {...register('name')}
-                            className={inputCls}
-                            placeholder={t('beans.blend.modal.namePlaceholder')}
-                        />
-                        {errors.name && <p className={formErrorCls}>{errors.name.message}</p>}
-                    </div>
-
-                    <div>
-                        <label className={labelCls}>{t('beans.blend.modal.descriptionLabel')}</label>
-                        <input
-                            {...register('description')}
-                            className={inputCls}
-                            placeholder={t('beans.blend.modal.descriptionPlaceholder')}
-                        />
-                    </div>
-
-                    <div>
-                        <div className="mb-3 flex items-center justify-between">
-                            <label className={`${labelCls} mb-0`}>{t('beans.blend.modal.componentsLabel')}</label>
-                            <span
-                                className={`text-xs font-semibold ${totalRatio === 100 ? 'text-success' : 'text-danger'}`}
-                            >
-                                {t('beans.blend.modal.totalRatio', { total: totalRatio })}
-                            </span>
-                        </div>
-                        {errors.components?.root && (
-                            <p className={`mb-2 ${formErrorCls}`}>{errors.components.root.message}</p>
-                        )}
-
-                        <div className="space-y-2">
-                            {fields.map((field, idx) => (
-                                <BlendComponentRow
-                                    key={field.id}
-                                    index={idx}
-                                    register={register}
-                                    control={control}
-                                    beans={pickerBeans}
-                                    takenBeanIds={
-                                        new Set(
-                                            (components ?? [])
-                                                .filter((_, other) => other !== idx)
-                                                .map((c) => c.bean_id),
-                                        )
-                                    }
-                                    canRemove={fields.length > 1}
-                                    onRemove={() => remove(idx)}
-                                />
-                            ))}
-                        </div>
-
-                        <LinkButton
-                            variant="underline"
-                            className="mt-3"
-                            onClick={() => append({ bean_id: '', ratio_pct: 0 })}
-                        >
-                            {t('beans.blend.modal.addComponent')}
-                        </LinkButton>
-                    </div>
+        <ModalShell onClose={onClose} labelledBy="add-blend-modal-title" contentClassName={modalPanel.formSm}>
+            <ModalHeader
+                compact
+                titleId="add-blend-modal-title"
+                title={t(editing ? 'beans.blend.modal.titleEdit' : 'beans.blend.addBlend')}
+                onClose={onClose}
+            />
+            <form
+                noValidate
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    form.submit();
+                }}
+                className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            >
+                <ModalScrollBody contentClassName="grid gap-4 px-6 pt-4 pb-5">
+                    <BlendFields form={form} />
                 </ModalScrollBody>
-
                 <ModalFooter
+                    note={roastableNote()}
                     onCancel={onClose}
-                    cancelLabel={t('beans.blend.modal.cancel')}
                     primaryType="submit"
-                    primaryDisabled={!isValid || createBlend.isPending || updateBlend.isPending}
-                    primaryLabel={editing ? t('beans.blend.modal.save') : t('beans.blend.modal.add')}
+                    primaryDisabled={form.saving}
+                    primaryLabel={t(editing ? 'common.saveAction' : 'common.addAction')}
                 />
             </form>
         </ModalShell>

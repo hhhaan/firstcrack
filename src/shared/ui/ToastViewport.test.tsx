@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
 
 import { useModalStackStore } from '@shared/store/modalStack';
+import { useNavigationStore } from '@shared/store/navigation';
 import { useToastStore } from '@shared/store/toast';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TOAST_VIEWPORT_BOTTOM_CLASS, TOAST_VIEWPORT_TOP_CLASS, ToastViewport } from './ToastViewport';
+import {
+    TOAST_VIEWPORT_BOTTOM_CLASS,
+    TOAST_VIEWPORT_ROAST_CLASS,
+    TOAST_VIEWPORT_TOP_CLASS,
+    ToastViewport,
+} from './ToastViewport';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -31,6 +37,7 @@ describe('ToastViewport', () => {
             useToastStore.getState().dismiss(toast.id);
         }
         useModalStackStore.setState({ openCount: 0 });
+        useNavigationStore.setState(useNavigationStore.getInitialState());
         host?.remove();
         host = undefined;
         root = undefined;
@@ -75,6 +82,13 @@ describe('ToastViewport', () => {
         expect(viewport?.dataset.modalOpen).toBe('false');
         expect(viewport?.className).toContain(TOAST_VIEWPORT_BOTTOM_CLASS);
         expect(viewport?.className).not.toContain(TOAST_VIEWPORT_TOP_CLASS);
+    });
+
+    it('stays off the burner buttons on the roast screen', async () => {
+        useNavigationStore.setState({ view: 'roast' });
+        await renderViewport(false);
+        expect(findToastViewport()?.className).toContain(TOAST_VIEWPORT_ROAST_CLASS);
+        expect(findToastViewport()?.className).not.toMatch(/\bbottom-6\b|\bleft-1\/2\b/);
     });
 
     it('anchors to the top while ModalShell is mounted', async () => {

@@ -48,7 +48,6 @@ export const ProfileReferenceBatches = ({
         : (batches[0]?.id ?? null);
     const attempted = useRef<string | null>(null);
     const [tab, setTab] = useState<'batches' | 'history'>('batches');
-    // The history tab exists only once something was recorded.
     const shownTab = changes.length > 0 ? tab : 'batches';
 
     useEffect(() => {
@@ -75,7 +74,7 @@ export const ProfileReferenceBatches = ({
         <section className="mb-3 overflow-hidden rounded-xl border border-border bg-main-bg">
             <SegmentedControl
                 variant="underline"
-                className="px-2"
+                className="px-4"
                 aria-label={t('profiles.detail.batches')}
                 value={shownTab}
                 onValueChange={setTab}

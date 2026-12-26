@@ -8,21 +8,17 @@ type ModalHeaderProps = {
     titleId: string;
     onClose: () => void;
     closeLabel?: string;
-    /** Optional subtitle under the title (e.g. edit context). */
     subtitle?: ReactNode;
-    /** Left of the title block (back control, icon). */
     leading?: ReactNode;
     className?: string;
     titleClassName?: string;
     closeClassName?: string;
+    compact?: boolean;
 };
 
 const defaultCloseCls =
     'w-9 h-9 rounded-xl border-none bg-surface text-muted flex items-center justify-center cursor-pointer transition-all hover:text-primary shrink-0';
 
-/**
- * Title row + close control. Put chrome (border/bg) on `className`.
- */
 export function ModalHeader({
     title,
     titleId,
@@ -30,9 +26,12 @@ export function ModalHeader({
     closeLabel,
     subtitle,
     leading,
-    className = '',
-    titleClassName = 'font-(--font-display) text-2xl text-primary tracking-[-0.02em] m-0',
-    closeClassName = defaultCloseCls,
+    compact = false,
+    className = compact ? 'shrink-0 pt-5 pr-4 pl-6' : '',
+    titleClassName = compact
+        ? 'm-0 text-lg font-semibold leading-7 text-primary'
+        : 'font-(--font-display) text-2xl text-primary tracking-[-0.02em] m-0',
+    closeClassName = compact ? cn(defaultCloseCls, 'bg-transparent hover:bg-surface') : defaultCloseCls,
 }: ModalHeaderProps) {
     const { t } = useTranslation();
     const titleBlock = (

@@ -9,7 +9,7 @@ describe('schedule recurrence → batch dates (composition)', () => {
     it('weekly rule with cancelled exception omits that day in range', () => {
         const dtstart = new Date(2026, 6, 6); // Mon 2026-07-06
         const rangeStart = new Date(2026, 6, 6);
-        const rangeEnd = new Date(2026, 6, 27); // 3 weeks
+        const rangeEnd = new Date(2026, 6, 27);
 
         const expanded = expandRRuleInRange('FREQ=WEEKLY', dtstart, rangeStart, rangeEnd);
         const dates = expanded.map(formatDateLocal);

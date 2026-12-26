@@ -1,11 +1,23 @@
+import { fetchAllRows } from '@shared/lib/postgrest';
 import { SERVER_SORT_COLUMN, type SessionSortKey } from '@shared/lib/sessionFilter';
 import { supabase } from '@shared/lib/supabase';
 import type { Database, Json, RoastSession, RoastSessionWithRelations } from '@shared/types/database.types';
 import type { BatchTitleDaily, BatchTitleNumbering } from '@shared/types/roast';
 import { addMonths, format, parse } from 'date-fns';
+import { z } from 'zod';
 
 const SELECT_WITH_RELATIONS =
     '*, blends(name), beans(name, origin, region, variety, process, farm), roast_profiles!profile_id(name, target_level)';
+
+const roastTimeDaysSchema = z.array(
+    z.object({
+        day: z.string().date(),
+        seconds: z.number().nonnegative(),
+        batches: z.number().int().nonnegative(),
+        grams: z.number().nonnegative(),
+    }),
+);
+export type RoastTimeDay = z.infer<typeof roastTimeDaysSchema>[number];
 
 /** Insert payload — created_by defaults to auth.uid() in DB. */
 export type RoastSessionInsert = Omit<
@@ -77,27 +89,8 @@ export type RoastSessionFilterMeta = Pick<RoastSession, 'roasted_at' | 'profile_
     roast_profiles: { name: string } | null;
 };
 
-/** Sample-picker row: what a roast is called, without the event logs `list` carries. */
 type RoastSessionOption = Pick<RoastSession, 'id' | 'roasted_at' | 'roast_level' | 'batch_name' | 'bean_label'> &
     Pick<RoastSessionWithRelations, 'beans' | 'blends'> & { roast_profiles: { name: string } | null };
-
-/** PostgREST `max_rows` in supabase/config.toml. A single select silently drops the rest. */
-export const POSTGREST_MAX_ROWS = 1000;
-
-const fetchAllRows = async <T>(
-    queryPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> => {
-    const out: T[] = [];
-    let from = 0;
-    for (;;) {
-        const { data, error } = await queryPage(from, from + POSTGREST_MAX_ROWS - 1);
-        if (error) throw error;
-        const page = data ?? [];
-        out.push(...page);
-        if (page.length < POSTGREST_MAX_ROWS) return out;
-        from += POSTGREST_MAX_ROWS;
-    }
-};
 
 export const roastSessionApi = {
     list: async (userId: string, status?: RoastSession['status']): Promise<RoastSessionWithRelations[]> => {
@@ -114,7 +107,6 @@ export const roastSessionApi = {
         });
     },
 
-    /** Every completed roast as a picker option, newest first. */
     listOptions: async (userId: string): Promise<RoastSessionOption[]> => {
         return fetchAllRows(async (from, to) =>
             supabase
@@ -130,7 +122,15 @@ export const roastSessionApi = {
         );
     },
 
-    /** Lightweight rows for History filter dropdowns + total count (no events/embeds bloat). */
+    timeDays: async (userId: string, timeZone: string): Promise<RoastTimeDay[]> => {
+        const { data, error } = await supabase.rpc('get_roast_time_days', {
+            p_user_id: userId,
+            p_timezone: timeZone,
+        });
+        if (error) throw error;
+        return roastTimeDaysSchema.parse(data);
+    },
+
     listFilterMeta: async (userId: string): Promise<RoastSessionFilterMeta[]> => {
         return fetchAllRows(async (from, to) =>
             supabase
@@ -238,7 +238,6 @@ export const roastSessionApi = {
         return { data: data || [], total: count ?? 0 };
     },
 
-    /** Newest completed roast with a curve, on `machineId` when given. */
     latestCompleted: async (userId: string, machineId: string | null): Promise<RoastSessionWithRelations | null> => {
         let query = supabase
             .from('roast_sessions')
@@ -257,7 +256,6 @@ export const roastSessionApi = {
         if (error) throw error;
     },
 
-    /** Heat set of one roast record. Does not change its curve or the profile row. */
     setHeaterEvents: async (sessionId: string, heaterEvents: Json | null): Promise<void> => {
         const { error } = await supabase
             .from('roast_sessions')

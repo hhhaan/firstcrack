@@ -94,8 +94,8 @@ const ColorField = ({
                         setInvalidNumbers(false);
                     }
                 }}
-                className={`h-8 w-full min-w-0 rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none focus-visible:ring-2 focus-visible:ring-strong-border/40 ${
-                    tooLong || invalidNumbers ? 'border-danger' : 'border-border-subtle focus:border-strong-border'
+                className={`h-8 w-full min-w-0 rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none focus-visible:ring-3 focus-visible:ring-focus-ring ${
+                    tooLong || invalidNumbers ? 'border-danger' : 'border-border-subtle focus-visible:border-focus'
                 }`}
             />
             <span
@@ -120,7 +120,6 @@ const ColorField = ({
     );
 };
 
-/** History edit of whole-bean / ground color. Blur writes that column on the session. */
 export const RoastColorEditor = ({ session }: { session: RoastSessionWithRelations }) => (
     <div className="grid gap-1.5">
         <ColorField

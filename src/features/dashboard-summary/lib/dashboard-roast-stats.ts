@@ -20,7 +20,6 @@ export interface DailyRoastMetric {
     kgRoasted: number;
 }
 
-/** Local calendar days through today, including days without roasts. */
 export const dailyRoastMetrics = (
     sessions: { roasted_at: string; weight_grams: number }[],
     now: Date,
@@ -48,7 +47,6 @@ export const dailyRoastMetrics = (
     return days;
 };
 
-/** Selected calendar month against the month before it. Current month stops at `now`. */
 export const dashboardMonthStats = <T extends { roasted_at: string | null; weight_grams: number }>(
     sessions: T[],
     month: Date,

@@ -204,7 +204,6 @@ export const CuppingAddSamplesForm = ({ userId, eventId, onClose, sample }: Cupp
                     </>
                 ) : (
                     <>
-                        <p className="mb-3 text-xs text-muted">{t('cupping.addSamplesHintCustom')}</p>
                         <label className="flex flex-col gap-1.5 text-xs text-muted">
                             {t('cupping.freeLabel')}
                             <input

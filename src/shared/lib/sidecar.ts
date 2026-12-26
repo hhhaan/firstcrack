@@ -30,7 +30,6 @@ export const subscribeSidecarSettings = (listener: () => void) => {
 
 export const SIDECAR_BASE = 'http://127.0.0.1:9999';
 
-/** 폴링·상태 조회 등 즉답 요청 기준 */
 const DEFAULT_TIMEOUT_MS = 5000;
 /** connect는 사이드카 내부 핸드셰이크가 더 길다 (Kaleido 15s, Phidget 1046 두 장치 cold start 최대 21s) */
 const CONNECT_TIMEOUT_MS = 25_000;

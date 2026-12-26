@@ -51,7 +51,7 @@ write order; the journal does not serialize transport writes.
 unobserved ones (other History pages, the dashboard while another view is open) only keep the
 invalidated mark and refetch on their next mount. A manual cache write normally clears that mark,
 so every journal write goes through `writeCache`, which restores it and never re-creates a removed
-key. Do not write session caches with a bare `setQueryData`.
+key.
 
 Bean-origin edits compose bean persistence with this journal through
 `features/update-roast-bean-origin`, keeping cross-entity orchestration out of views
@@ -125,15 +125,16 @@ Override per query only when server drift is user-visible before the next mutati
 
 Inventory stock reads (bean summaries, inventory alerts, roasted stock, product stock and their histories) use `staleTime: 60_000` + `refetchOnWindowFocus: true`: another PC or teammate changes stock without a local mutation. `createAppQueryClient` makes the focus manager listen to window `focus` as well as `visibilitychange`, because a desktop window stays visible while another app has focus.
 
+Lifetime roasting totals (`useRoastTimeDays`, Settings > Roasting stats) use `staleTime: 0`: teammates' roasts have to count when the page opens. `get_roast_time_days` returns one jsonb array of local days, since a row set stops at the PostgREST limit of 1000. Its roast time must stay equal to `deriveRoastMetrics` in `src/shared/lib/roast-delta.ts` (Drop, then End, then `duration_seconds`); change both together and run `supabase/tests/roast_time_days.sql`. The total last shown is kept per device and workspace in `roastStats.lastSeen`, and only written once a fetch has succeeded.
+
 ---
 
 ## Agent invariants
 
 1. Never introduce `useEffect` + axios/supabase fetch in views.
 2. Never call `refetch()` as the primary refresh after mutation — invalidate keys.
-3. Never hardcode string query keys that bypass factories/roots.
-4. Gate writes on `useActiveWorkspace().isWorkspaceReady` so empty `workspaceOwnerId` does not hit the wrong tenant.
-5. Stock reads: prefer entity helpers / ensure* cache-first helpers over inventing parallel aggregations.
+3. Gate writes on `useActiveWorkspace().isWorkspaceReady` so empty `workspaceOwnerId` does not hit the wrong tenant.
+4. Stock reads: prefer entity helpers / ensure* cache-first helpers over inventing parallel aggregations.
 
 ## Navigation memory
 

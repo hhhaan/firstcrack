@@ -26,7 +26,6 @@ export const RoastLog = ({
     deletableEvent?: (event: string) => boolean;
     editableEvent?: (event: string) => boolean;
     showHeading?: boolean;
-    /** Machine whose control names and units label these notes. */
     machineId?: string | null;
 }) => {
     const isSidebar = variant === 'sidebar';

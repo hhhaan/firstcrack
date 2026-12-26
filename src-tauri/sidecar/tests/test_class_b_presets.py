@@ -112,10 +112,6 @@ def test_hive_data_dome_is_a_single_input_1051():
     assert _params("hive_data_dome") == {"device_type": "1051", "channel_bt": 0, "channel_et": None, "serial_number": None}
 
 
-# ---------------------------------------------------------------------------
-# Manager: analog feedback and template copy
-# ---------------------------------------------------------------------------
-
 ANALOG = [
     {"role": "fan", "kind": "pressure_pa", "channel": 0},
     {"role": "heater", "kind": "current_4_20", "channel": 1},

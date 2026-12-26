@@ -11,9 +11,7 @@ export type EventButtonDef = {
     shortcutKeys?: readonly string[];
     pressKey: string;
     onClick: () => void;
-    /** 이벤트 고유 색상 (sidebar variant에서 미등록 상태 배경/테두리로 사용) */
     color?: string;
-    /** Extra gate on top of the panel-wide `disabled`. */
     disabled?: boolean;
     /** Multi-step button (first crack): 1 half-marked, 2 done. Overrides the log/pressed state. */
     stage?: 0 | 1 | 2;
@@ -88,7 +86,7 @@ export const EventButtons = ({
                     } else if (partial) {
                         background = 'color-mix(in oklch, var(--color-primary) 20%, transparent)';
                         textColor = 'var(--color-primary)';
-                        border = '1px solid var(--color-primary)';
+                        border = 'none';
                         boxShadow = 'none';
                         shortcutColor = 'var(--color-muted)';
                         fontWeight = 600;

@@ -1,6 +1,5 @@
 import { fromDisplayTemp, type TemperatureUnit } from '@shared/lib/temperature';
 
-/** Shared checks for the Artisan, Cropster, and Firescope graph-settings importers. */
 export const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 /** Imported temperature axis (display unit) → stored °C, or null when the unit is unknown, a bound is missing or reversed, or it leaves −100…500 °C. */

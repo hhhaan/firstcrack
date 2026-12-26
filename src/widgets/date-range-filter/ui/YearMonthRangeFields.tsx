@@ -13,10 +13,6 @@ interface YearMonthRangeFieldsProps {
     onToYM: (v: string) => void;
 }
 
-/**
- * 시작/끝 두 줄의 연·월 Select 쌍. 감싸는 레이아웃은 호출부가 정한다
- * (필터 팝오버는 세로 패널, export 모달은 구분선 아래) — 여기서는 줄만 낸다.
- */
 export const YearMonthRangeFields = ({ fromYM, toYM, monthOptions, onFromYM, onToYM }: YearMonthRangeFieldsProps) => {
     const { t } = useTranslation();
     const months = t('months', { returnObjects: true }) as string[];

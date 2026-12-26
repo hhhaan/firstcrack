@@ -1,5 +1,5 @@
 import type { ProductStockEventInsert } from '@entities/product-stock-event';
-import type { AdjustStockSign, AdjustStockType } from '@shared/ui/AdjustStockFields';
+import type { AdjustStockSign, AdjustStockType } from './signedDelta';
 import { signedDelta, trimNote } from './signedDelta';
 
 export type ProductAdjustParams = {
@@ -15,7 +15,6 @@ export type ProductAdjustParams = {
     referenceId: string;
 };
 
-/** Finished-goods manual adjust / write-off. Pure — no API side effects. */
 export const buildProductAdjustEvent = (p: ProductAdjustParams): ProductStockEventInsert | null => {
     const delta = signedDelta(p.type, p.sign, p.units);
     if (delta == null) return null;

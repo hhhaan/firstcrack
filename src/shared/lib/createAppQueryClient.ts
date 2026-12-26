@@ -16,7 +16,6 @@ const listenForWindowFocus = () =>
         };
     });
 
-/** React Query client used by main.tsx — cache onError wiring is the production Sentry path. */
 export const createAppQueryClient = () => {
     listenForWindowFocus();
     return new QueryClient({

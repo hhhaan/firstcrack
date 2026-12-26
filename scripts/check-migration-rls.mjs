@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -107,6 +108,35 @@ export function checkMigrationRls(sql) {
     return [...tables].filter(([, enabled]) => !enabled).map(([name]) => name);
 }
 
+// Supabase only applies <14-digit timestamp>_<name>.sql. Empty *_placeholder.sql files are historical no-ops.
+export function migrationFileProblem(file, sql) {
+    if (!/^\d{14}_.+\.sql$/.test(file)) return 'Invalid name (want YYYYMMDDHHMMSS_name.sql)';
+    if (!sql && !file.endsWith('_placeholder.sql')) return 'Empty file';
+    return null;
+}
+
+export function missingGrant(sql) {
+    if (!/create table/i.test(sql) || sql.includes('skip-grant-check')) return false;
+    return !/grant/i.test(sql) || !/to authenticated/i.test(sql);
+}
+
+// Only files new since main: older migrations were never held to the GRANT rule.
+function addedMigrations(directory) {
+    // CI sets MIGRATION_BASE so a missing base fails there. Shallow clones have no origin/main to compare with.
+    const base = process.env.MIGRATION_BASE;
+    try {
+        const range = `${base || 'origin/main'}...HEAD`;
+        const args = ['diff', '--name-only', '--no-renames', '--diff-filter=A', range, '--', `${directory}/*.sql`];
+        return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+            .split('\n')
+            .filter((file) => file && existsSync(file));
+    } catch (error) {
+        if (base) throw error;
+        console.warn('GRANT check skipped: cannot compare with origin/main');
+        return [];
+    }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     const directory = process.argv[2] ?? 'supabase/migrations';
     const files = readdirSync(directory)
@@ -115,11 +145,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     if (!files.length) throw new Error(`No migrations in ${directory}`);
     for (const file of files) {
         try {
-            const missing = checkMigrationRls(readFileSync(join(directory, file), 'utf8'));
+            const sql = readFileSync(join(directory, file), 'utf8');
+            const problem = migrationFileProblem(file, sql);
+            if (problem) throw new Error(problem);
+            const missing = checkMigrationRls(sql);
             if (missing.length) throw new Error(`Missing ENABLE ROW LEVEL SECURITY: ${missing.join(', ')}`);
         } catch (error) {
             console.error(`${file}: ${error.message}`);
             process.exitCode = 1;
         }
+    }
+    for (const file of addedMigrations(directory)) {
+        if (!missingGrant(readFileSync(file, 'utf8'))) continue;
+        console.error(
+            `${file}: CREATE TABLE without GRANT ... TO authenticated, so API calls return 403. Add the GRANT, or '-- skip-grant-check: <reason>' for service_role-only tables.`,
+        );
+        process.exitCode = 1;
     }
 }

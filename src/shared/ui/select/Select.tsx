@@ -17,7 +17,8 @@ export const SelectTrigger = forwardRef<
         className={cn(
             'flex h-10 items-center justify-between gap-2 rounded-xl border border-border bg-input-bg px-3 py-2 text-sm font-[450] leading-5 text-primary shadow-xs outline-none transition-colors',
             'hover:border-strong-border cursor-pointer select-none whitespace-nowrap',
-            'focus-visible:ring-2 focus-visible:ring-strong-border/40',
+            'focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring',
+            'data-[state=open]:border-focus data-[state=open]:ring-3 data-[state=open]:ring-focus-ring',
             'disabled:cursor-not-allowed disabled:opacity-50',
             '[&>span]:line-clamp-1',
             className,

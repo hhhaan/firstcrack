@@ -231,7 +231,6 @@ export const History = () => {
     const { exportSessions, exporting } = useExportXlsx();
     const refreshSessions = useRefreshRoastSessions(workspaceOwnerId);
     const [refreshing, setRefreshing] = useState(false);
-    // Leading-edge throttle: one server round per REFRESH_THROTTLE_MS however fast the button is clicked.
     const handleRefresh = useMemo(
         () =>
             throttle(
@@ -269,8 +268,6 @@ export const History = () => {
 
     const deletingSession =
         deletingIds.length === 1 ? findById(deletingIds[0] ?? null, displaySessions, rawSessions) : null;
-
-    // ── Handlers ──
 
     const handleRowClick = (id: string): void => {
         if (compareMode) {
@@ -509,7 +506,7 @@ export const History = () => {
                         />
 
                         <div className="mb-6 flex shrink-0 flex-col gap-3 lg:flex-row lg:items-center">
-                            <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-64 h-10 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary">
+                            <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-64 h-10 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-focus focus-within:ring-3 focus-within:ring-focus-ring">
                                 <Search size={14} strokeWidth={2} className="text-muted" />
                                 <input
                                     className="w-full border-none bg-transparent text-[13px] tracking-[0.14px] text-primary outline-none placeholder:text-muted font-body"

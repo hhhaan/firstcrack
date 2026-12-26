@@ -3,9 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 
 export interface LinkButtonProps extends ComponentProps<'button'> {
     children: ReactNode;
-    /** `muted` quiet gray (back links, "add item") · `underline` an inline text link. */
     variant?: 'muted' | 'underline';
-    /** `md` 13px (default) · `sm` 12px. */
     size?: 'sm' | 'md';
 }
 

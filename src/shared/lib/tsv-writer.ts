@@ -89,7 +89,6 @@ const captureIo = (err: unknown, context: string, sessionId: string) => {
 const isNotFound = (err: unknown): boolean =>
     /\(os error [23]\)/.test(err instanceof Error ? err.message : String(err));
 
-/** Idempotent: an already-absent file counts as deleted. */
 const removeQuietly = async (path: string, context: string, sessionId: string): Promise<void> => {
     try {
         await removeImpl(path);
@@ -108,7 +107,6 @@ const enqueue = (sessionId: string, task: () => Promise<void>): void => {
     });
 };
 
-/** Test-only: inject FS deps and clear queues. */
 export const _resetTsvWriterForTests = (opts?: { write?: TsvWriteFn; remove?: TsvRemoveFn }) => {
     sessions.clear();
     bbpWrites.clear();

@@ -7,12 +7,13 @@ export type RoastAlertKind =
     | 'before-drop'
     | 'after-drop';
 
-export type TimeAlertKind = Exclude<RoastAlertKind, 'ror-crash' | 'bt-over' | 'charge-temp'>;
+/** Alarms that hold while a reading is out of range. The rest mark one moment. */
+export type ConditionAlertKind = 'ror-crash' | 'bt-over' | 'charge-temp';
+
+export type TimeAlertKind = Exclude<RoastAlertKind, ConditionAlertKind>;
 
 export type RoastAlertThresholds = {
-    /** Fire when BT RoR falls to or below this (°C/min). */
     rorCrashBelowCPerMin: number;
-    /** Fire when BT reaches or exceeds this (°C). */
     btMaxC: number;
 };
 
@@ -84,7 +85,6 @@ export const CHARGE_TEMP_DWELL_MS = 5000;
 export type ChargeTempState = {
     /** When BT entered the band; null when outside or unknown. */
     enteredAtMs: number | null;
-    /** Banner condition. */
     active: boolean;
     /** Already rang in this wait. One sound per wait for Charge, however often BT re-enters. */
     rung: boolean;
@@ -117,7 +117,6 @@ export type ChargeApproachState = {
     /** Consecutive readings inside the lead while rising from the bottom. */
     hits: number;
     active: boolean;
-    /** Already rang in this wait. */
     rung: boolean;
 };
 

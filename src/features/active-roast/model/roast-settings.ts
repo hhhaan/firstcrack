@@ -40,14 +40,10 @@ export type EventMarkerStyle = 'line' | 'tempLine' | 'callout';
  */
 export type PidDropBehavior = 'hold' | 'zero';
 
-// ── Field rules ──────────────────────────────────────────────────────────────
-
 const INVALID = Symbol('invalid');
 
-/** One stored setting: its default, and what a stored or edited value becomes. */
 type Rule<T> = {
     readonly default: T;
-    /** The value to keep, or `INVALID` when this field cannot hold it. */
     readonly parse: (value: unknown) => T | typeof INVALID;
     /** An invalid edit keeps the previous value. Without it the default returns. */
     readonly keepPrevious?: true;
@@ -72,7 +68,6 @@ const flag = (fallback: boolean): Rule<boolean> => ({
     parse: (value) => (typeof value === 'boolean' ? value : INVALID),
 });
 
-/** Any finite number, pulled into `min`–`max`. */
 const clamp = (fallback: number, min: number, max: number, keep?: Keep) => ({
     default: fallback,
     min,
@@ -81,7 +76,6 @@ const clamp = (fallback: number, min: number, max: number, keep?: Keep) => ({
     ...keep,
 });
 
-/** As `clamp`, then rounded to a whole number. */
 const clampWhole = (fallback: number, min: number, max: number) => {
     const { parse, ...field } = clamp(fallback, min, max);
     return {
@@ -93,7 +87,6 @@ const clampWhole = (fallback: number, min: number, max: number) => {
     };
 };
 
-/** A whole number inside `min`–`max`. Anything else is invalid. */
 const whole = (fallback: number, min: number, max: number, keep?: Keep) => ({
     default: fallback,
     min,
@@ -108,7 +101,6 @@ const oneOf = <T extends string | number>(values: readonly T[], fallback: T, kee
     ...keep,
 });
 
-/** A normalizer that turns any input into a valid value. */
 const always = <T>(fallback: T, normalize: (value: unknown) => T): Rule<T> => ({
     default: fallback,
     parse: normalize,
@@ -149,8 +141,6 @@ const TIME_TICK_SEC = { min: 1, max: 3600 } as const;
 const ALERT_MIN = { min: 1, max: 30 } as const;
 const DOOR_CLOSE_SEC = { min: 0, max: 120 } as const;
 
-// ── The settings ─────────────────────────────────────────────────────────────
-
 /**
  * Every stored roast-screen setting. The type, the defaults and the load/edit rules all come from this list,
  * so a new setting is one entry here. Persistence lives in `settings.ts`.
@@ -158,11 +148,8 @@ const DOOR_CLOSE_SEC = { min: 0, max: 120 } as const;
 export const ROAST_SETTING_FIELDS = {
     batchTitleSource: oneOf<'profile' | 'bean'>(['bean', 'profile'], 'bean'),
     batchTitleNumbering: oneOf<BatchTitleNumbering>(['profile', 'total', 'both', 'none'], 'profile'),
-    /** Word before the workspace-wide `#number`. Blank values normalize to `PR`. */
     totalBatchPrefix: always(DEFAULT_TOTAL_BATCH_PREFIX, normalizeTotalBatchPrefix),
-    /** Word before the per-profile number. Blank values normalize to `#`. */
     profileBatchPrefix: always(DEFAULT_PROFILE_BATCH_PREFIX, normalizeProfileBatchPrefix),
-    /** Word before the daily mark (`D17-3`). Blank values normalize to `D`. */
     dayBatchPrefix: always(DEFAULT_DAY_BATCH_PREFIX, normalizeDayBatchPrefix),
     /**
      * Which parts of the daily mark (`D17-3`) the saved title gets, next to the numbering above.
@@ -182,7 +169,6 @@ export const ROAST_SETTING_FIELDS = {
     fontScalePct: whole(100, 100, 200),
     showET: flag(true),
     showTargetCurve: flag(true),
-    /** Stored-profile channels. Independent of the live series toggles. */
     showProfileBt: flag(true),
     showProfileEt: flag(true),
     showProfileRor: flag(true),
@@ -190,9 +176,7 @@ export const ROAST_SETTING_FIELDS = {
     showProfileDrum: flag(true),
     showProfileHeat: flag(true),
     showProfileFan: flag(true),
-    /** Current-time BT−target ° label on the temp chart */
     showTargetDeltaLabel: flag(false),
-    /** Ask before discarding an unsaved roast from the summary modal (#317). */
     confirmDiscard: flag(true),
     showRoRChart: flag(true),
     showRoRET: flag(false),
@@ -200,21 +184,17 @@ export const ROAST_SETTING_FIELDS = {
     logExpanded: flag(false),
     /** Side-panel display only; channels keep recording and plotting when hidden. */
     hiddenReadings: always<string[]>([], hiddenReadingsOf),
-    /** Drum / Heat / Fan series on the control band */
     showControlDrum: flag(true),
     showControlHeat: flag(true),
     showControlFan: flag(true),
-    /** Control band height as % of total chart height (12–40). */
     controlChartHeightPct: clamp(21, 12, 40),
     mergeControlChart: flag(false),
     /** Shared control Y-axis range (Drum RPM / Heat% / Fan%). The pair is kept at least 1 apart. */
     controlYMin: clamp(0, -50, 500),
     controlYMax: clamp(100, -50, 500),
     showPhaseBar: flag(true),
-    /** FC Start–End vertical band on the temp chart */
     showFcBand: flag(true),
     bbpEnabled: flag(true),
-    /** Minutes of BBP kept immediately before Charge, whole minutes 1–30. */
     bbpWindowMin: clampWhole(BBP_MAX_SECONDS / 60, 1, 30),
     /** When on, the live chart and History keep BBP to the left of Charge. Recording stays either way. */
     bbpJoinCharge: flag(false),
@@ -226,13 +206,9 @@ export const ROAST_SETTING_FIELDS = {
      * Those numbers draw only on control channels the machine never reported, and are not sent to it.
      */
     recordVirtualControls: flag(true),
-    /** Hand-entered gas, airflow, and drum. Numbers only; name, unit, and range are the operator's. */
     manualControls: always<ManualControlSetting[]>([...DEFAULT_MANUAL_CONTROLS], normalizeManualControls),
-    /** Per-machine override. A missing id still uses `manualControls`. */
     manualControlsByMachine: always<Record<string, ManualControlSetting[]>>({}, normalizeManualControlsByMachine),
-    /** Per-channel line color, width, and dash for live and reference curves. Invalid parts use the channel default. */
     curveStyles: always<CurveStyles>(DEFAULT_CURVE_STYLES, normalizeCurveStyles),
-    /** Target profile stroke: the live channel color, or gray. Both draw at reference opacity. */
     targetCurveTone: oneOf(TARGET_CURVE_TONES, 'color'),
     /** Temperature-axis range. −100 is the lowest an imported axis may start. An inverted pair returns to the previous pair. */
     tempMinC: clamp(130, -100, 500, KEEP),
@@ -321,18 +297,14 @@ export const ROAST_SETTING_FIELDS = {
         parse: (value: unknown) => (isFiniteNumber(value) && value > 0 ? Math.min(30, Math.max(1, value)) : INVALID),
         ...KEEP,
     },
-    /** Live threshold alarms (RoR crash / BT ceiling). */
     alertsEnabled: flag(true),
     alertSoundEnabled: flag(true),
     /** TP sound only; also requires alarms and alarm sound to be enabled. */
     alertTpEnabled: flag(true),
-    /** Banner + sound when BT reaches the reference Charge temperature before Charge. */
     alertChargeTempEnabled: flag(true),
-    /** Which synthesized alarm plays. See lib/alertSound.ts. */
     alertSoundKind: guarded<AlertSoundKind>('pulse', (value): value is AlertSoundKind => isAlertSoundKind(value)),
     alertRorCrashCPerMin: clamp(0, -20, 20),
     alertBtMaxC: clamp(250, 100, 400),
-    /** Minutes after Charge. Off by default. */
     alertAfterChargeEnabled: flag(false),
     alertAfterChargeMin: clamp(5, ALERT_MIN.min, ALERT_MIN.max),
     /** Minutes before reference FC Start. Off by default; no-op without a target profile. */
@@ -348,18 +320,14 @@ export const ROAST_SETTING_FIELDS = {
 } satisfies Record<string, Rule<unknown> | Derived<unknown>>;
 
 type Fields = typeof ROAST_SETTING_FIELDS;
-/** Axis ranges whose min and max are checked together. */
 type PairKey = 'controlYMin' | 'controlYMax' | 'rorYMin' | 'rorYMax' | 'tempMinC' | 'tempMaxC';
 type DerivedKey = { [K in keyof Fields]: Fields[K] extends Derived<unknown> ? K : never }[keyof Fields];
 
-/** Stored roast-screen settings. */
 export type RoastSettings = { [K in keyof Fields]: Fields[K]['default'] };
 
 export const DEFAULT_ROAST_SETTINGS = Object.fromEntries(
     Object.entries(ROAST_SETTING_FIELDS).map(([key, field]) => [key, field.default]),
 ) as RoastSettings;
-
-// ── Loading and editing ──────────────────────────────────────────────────────
 
 /** Keys older versions stored. Read once for the conversion below and never written back. */
 const RETIRED_KEYS = [
@@ -384,7 +352,6 @@ const RETIRED_KEYS = [
 ] as const;
 
 type RetiredSettings = Partial<Record<(typeof RETIRED_KEYS)[number], unknown>>;
-/** Values as stored or patched, before any rule has run. */
 type Stored = Partial<Record<keyof RoastSettings, unknown>>;
 
 const boolOr = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback);
@@ -426,10 +393,6 @@ const ownRules = (merged: Stored, previous: RoastSettings | undefined) => {
     return settled as Omit<RoastSettings, DerivedKey>;
 };
 
-/**
- * Rules that read another field, the previous settings, or a retired key:
- * axis pairs, the spacing that depends on the temperature unit, and the conversion of old axis settings.
- */
 const crossFieldRules = (
     old: RetiredSettings,
     rest: Stored,

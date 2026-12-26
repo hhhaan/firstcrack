@@ -9,6 +9,12 @@ BIN="src-tauri/binaries/sidecar-$TARGET"
 [[ "$TARGET" == *windows* ]] && BIN="$BIN.exe"
 [ -x "$BIN" ] || { echo "::error::sidecar binary missing or not executable: $BIN"; exit 1; }
 
+# On a self-hosted Mac a running First Crack would answer the probe for the new binary.
+if curl -s -o /dev/null --max-time 2 http://127.0.0.1:9999/; then
+    echo "::error::port 9999 is already in use — quit First Crack or tauri dev on this machine, then re-run"
+    exit 1
+fi
+
 SIDECAR_DISABLE_SENTRY=1 "$BIN" &
 PID=$!
 trap 'kill "$PID" 2>/dev/null || true' EXIT

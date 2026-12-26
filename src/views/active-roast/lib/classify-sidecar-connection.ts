@@ -53,7 +53,6 @@ export function classifySidecarConnection(signals: SidecarConnectionSignals): Si
     const reconnecting = Boolean(status?.reconnecting ?? signals.dataReconnecting);
     const error = status?.error ?? null;
 
-    // Still linked, or sidecar is actively recovering the hardware link
     if (statusConnected || reconnecting) {
         return {
             connected: true,

@@ -34,7 +34,6 @@ type Args = {
     setCustomProtocol: (v: string) => void;
 };
 
-/** Reset form + load serial ports when modal opens / selection changes. */
 export const useAddMachineFormSync = ({
     open,
     editing,

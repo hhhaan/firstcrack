@@ -105,7 +105,6 @@ const isLiveEvent = (event: unknown): event is LogEntry => {
     );
 };
 
-/** v2 generation, or null when the blob is missing, legacy, or unreadable. */
 const storedGeneration = (): string | null => {
     const local = browserStorage('localStorage');
     if (!local) return null;

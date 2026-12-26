@@ -70,12 +70,10 @@ interface FilterMenuProps {
     active: boolean;
     label: ReactNode;
     onClear: () => void;
-    /** Extra trigger classes, such as a max width for user-named values. The label truncates inside it. */
     triggerClassName?: string;
     children: ReactNode;
 }
 
-/** Filter button with a dropdown panel. Radix owns outside click, Escape, positioning and the portal. */
 export const FilterMenu = ({
     open,
     onOpenChange,

@@ -14,7 +14,6 @@ export const resolveInitialBatchDate = (editingBatch: PlanBatchWithProgress | nu
     return new Date();
 };
 
-/** A fresh draft: the edited batch's saved values, or the defaults for a new one. */
 export const initialBatchFormValues = (
     editingBatch: PlanBatchWithProgress | null,
     currentDateKey: string | undefined,

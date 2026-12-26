@@ -46,7 +46,6 @@ function isStaleWebhookClaim(startedAt: string): boolean {
     return startedMs < Date.now() - STALE_RUN_MS;
 }
 
-/** Insert a running webhook row, or reclaim a stale running duplicate (same external_event_id). */
 export async function claimWebhookEventRun(
     admin: WebhookEventRunClient,
     args: { connectionId: string; userId: string; externalEventId: string },
@@ -152,6 +151,7 @@ export async function releaseWebhookEventClaim(
     }
 }
 
+/** Mark the run done. Throws when the row cannot be written, so the caller releases the key. */
 export async function completeWebhookEventRun(
     admin: WebhookEventRunClient,
     runId: string,
@@ -165,12 +165,5 @@ export async function completeWebhookEventRun(
             orders_upserted: ordersUpserted,
         })
         .eq('id', runId);
-    if (error) {
-        console.error('[order-webhook] complete webhook event run', error);
-        await captureEdgeException(error, {
-            function: 'order-webhook',
-            status: 500,
-            tags: { step: 'complete-webhook-run' },
-        });
-    }
+    if (error) throw new Error('Failed to finish webhook run', { cause: error });
 }

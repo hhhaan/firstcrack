@@ -20,10 +20,23 @@ import {
 } from '../_shared/auth.ts';
 import { getAdapter } from '../_shared/channels/adapters.ts';
 import { pickConnectCredentials } from '../_shared/channels/connect-credentials.ts';
+import {
+    type ConnectionUpsertClient,
+    type ConnectionUpsertStep,
+    upsertChannelConnection,
+} from '../_shared/channels/connection-upsert.ts';
 import type { ChannelSecrets, Platform } from '../_shared/channels/types.ts';
-import { captureEdgeException, respondServerError, serveWithSentry } from '../_shared/sentry.ts';
+import { respondServerError, serveWithSentry } from '../_shared/sentry.ts';
 
 const PLATFORMS = new Set(['naver', 'cafe24', 'shopify']);
+
+const CONNECT_FAILURE_MESSAGES: Record<ConnectionUpsertStep, string> = {
+    'load-connection': 'Failed to load connection',
+    'load-secrets': 'Failed to load credentials',
+    update: 'Failed to update connection',
+    insert: 'Failed to create connection',
+    'store-secrets': 'Failed to store credentials',
+};
 
 function validateCredentials(platform: Platform, credentials: ChannelSecrets): string | null {
     if (platform === 'naver') {
@@ -91,7 +104,6 @@ serveWithSentry('channel-connect', async (req) => {
         shopIdentifier = test.shopIdentifier;
         displayName = body.displayName?.trim() || test.displayName;
 
-        // Persist refreshed tokens if adapter minted any during test
         const refreshed = await adapter.refreshAuth(credentials);
         if (refreshed) secretsToStore = { ...secretsToStore, ...refreshed };
 
@@ -106,102 +118,27 @@ serveWithSentry('channel-connect', async (req) => {
         return jsonResponse({ error: 'Connection test failed' }, 400);
     }
 
-    const admin = serviceClient();
-    const now = new Date().toISOString();
-
-    // Upsert connection by (workspace owner, platform, shop_identifier)
-    const { data: existing, error: existingError } = await admin
-        .from('sales_channel_connections')
-        .select('id')
-        .eq('user_id', ownerId)
-        .eq('platform', platform)
-        .eq('shop_identifier', shopIdentifier)
-        .maybeSingle();
-    if (existingError) return respondServerError('channel-connect', 'Failed to load connection', existingError);
-
-    let connectionId: string;
-
-    if (existing?.id) {
-        connectionId = existing.id;
-
-        // Re-auth (e.g. rotating a Shopify Admin token) submits only the fields the
-        // user retyped. The secrets upsert below replaces the whole jsonb, so merge
-        // over what is stored — otherwise an omitted optional field such as
-        // `webhook_secret` is wiped and every later webhook fails HMAC.
-        // Clearing a stored secret therefore requires disconnect + reconnect.
-        const { data: storedSecrets, error: secretsError } = await admin
-            .from('sales_channel_secrets')
-            .select('credentials')
-            .eq('connection_id', connectionId)
-            .maybeSingle();
-        if (secretsError) return respondServerError('channel-connect', 'Failed to load credentials', secretsError);
-        if (storedSecrets?.credentials) {
-            secretsToStore = { ...(storedSecrets.credentials as ChannelSecrets), ...secretsToStore };
-        }
-
-        const { error } = await admin
-            .from('sales_channel_connections')
-            .update({
-                display_name: displayName,
-                shop_identifier: shopIdentifier,
-                status: 'active',
-                last_error: null,
-                consecutive_failures: 0,
-                updated_at: now,
-            })
-            .eq('id', connectionId)
-            .eq('user_id', ownerId);
-        if (error) {
-            console.error('[channel-connect] update', error);
-            await captureEdgeException(error, {
-                function: 'channel-connect',
-                status: 500,
-                tags: { platform },
-            });
-            return jsonResponse({ error: 'Failed to update connection' }, 500);
-        }
-    } else {
-        const { data: created, error } = await admin
-            .from('sales_channel_connections')
-            .insert({
-                user_id: ownerId,
-                platform,
-                shop_identifier: shopIdentifier,
-                display_name: displayName,
-                status: 'active',
-            })
-            .select('id')
-            .single();
-        if (error || !created) {
-            console.error('[channel-connect] insert', error);
-            await captureEdgeException(error, {
-                function: 'channel-connect',
-                status: 500,
-                tags: { platform },
-            });
-            return jsonResponse({ error: 'Failed to create connection' }, 500);
-        }
-        connectionId = created.id;
-    }
-
-    const { error: secretErr } = await admin.from('sales_channel_secrets').upsert({
-        connection_id: connectionId,
-        credentials: secretsToStore,
-        updated_at: now,
+    // Upsert connection by (workspace owner, platform, shop_identifier); stored secrets are merged.
+    const upserted = await upsertChannelConnection(serviceClient() as unknown as ConnectionUpsertClient, {
+        ownerId,
+        platform,
+        shopIdentifier,
+        displayName,
+        secrets: secretsToStore,
     });
-    if (secretErr) {
-        console.error('[channel-connect] secrets', secretErr);
-        await captureEdgeException(secretErr, {
-            function: 'channel-connect',
-            status: 500,
-            tags: { platform },
-        });
-        return jsonResponse({ error: 'Failed to store credentials' }, 500);
+    if (!upserted.ok) {
+        console.error('[channel-connect]', upserted.step, upserted.error);
+        return respondServerError(
+            'channel-connect',
+            CONNECT_FAILURE_MESSAGES[upserted.step],
+            upserted.error ?? new Error(upserted.step),
+            { platform },
+        );
     }
 
     return jsonResponse({
         connection: {
-            id: connectionId,
+            id: upserted.connectionId,
             platform,
             shop_identifier: shopIdentifier,
             display_name: displayName,

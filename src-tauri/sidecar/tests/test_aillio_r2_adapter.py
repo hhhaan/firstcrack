@@ -49,7 +49,7 @@ def test_reading_carries_levels_and_every_decoded_value():
     struct.pack_into("<H", power, 28, 2304)  # 230.4 V
     struct.pack_into("<H", power, 30, 6020)  # 6.02 A
     reading = parse_reading(bytes(frame), parse_aux_frame(bytes(fans)) + parse_aux_frame(bytes(power)))
-    assert (reading.bt, reading.et) == (201.2, 160.4)  # BT/ET mapping is unchanged.
+    assert (reading.bt, reading.et) == (201.2, 160.4)
     assert (reading.heater, reading.fan, reading.drum) == (140.0, 120.0, 90.0)
     extras = _by_id(reading.extra_readings)
     shown = {key: (item["value"], item["unit"]) for key, item in extras.items() if not item.get("record_only")}
@@ -232,6 +232,8 @@ async def test_disconnect_joins_native_reader_before_release(usb_device):
     assert await asyncio.to_thread(entered.wait, 1)
     close = asyncio.create_task(adapter.disconnect())
     await asyncio.sleep(0)
+    # sleep(0) only schedules disconnect; release the reader once the worker has seen the stop flag.
+    assert await asyncio.to_thread(adapter._stop.wait, 1)
     assert usb_device.events == ["claim"]
     usb_device.endpoint.frames.put(temperature_frame())
     proceed.set()

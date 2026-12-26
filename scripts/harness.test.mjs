@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -12,7 +12,6 @@ import { releaseCiStatus } from './check-release-ci.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
 
-// Exercise the actual workflow shell blocks, with git/curl replaced in a temporary directory.
 function runBlock(name, workflow = 'deploy-edge-functions.yml') {
     const lines = read(`.github/workflows/${workflow}`).split('\n');
     const start = lines.findIndex((line) => line.includes(`- name: ${name}`));
@@ -80,12 +79,65 @@ test('RLS requires activation for each permanent table, not policy text', () => 
 
 test('RLS CLI reports the offending migration and fails', (t) => {
     const { cwd } = workspace(t);
-    writeFileSync(join(cwd, 'fixture.sql'), 'CREATE TABLE t(id int); CREATE POLICY p ON t USING (false);');
+    writeFileSync(
+        join(cwd, '20260101000000_fixture.sql'),
+        'CREATE TABLE t(id int); CREATE POLICY p ON t USING (false);',
+    );
     const result = spawnSync(process.execPath, [join(root, 'scripts/check-migration-rls.mjs'), cwd], {
         encoding: 'utf8',
     });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /fixture.sql: Missing ENABLE ROW LEVEL SECURITY/);
+    assert.match(result.stderr, /_fixture\.sql: Missing ENABLE ROW LEVEL SECURITY/);
+});
+
+test('migration CLI checks names, empty files and GRANTs of new tables', (t) => {
+    const { cwd } = workspace(t);
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+    const git = (...args) => {
+        const result = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+            cwd,
+            env,
+            encoding: 'utf8',
+        });
+        assert.equal(result.status, 0, result.stderr);
+    };
+    const add = (name, sql) => writeFileSync(join(cwd, 'supabase/migrations', name), sql);
+    const commit = () => {
+        git('add', 'supabase');
+        git('commit', '-qm', 'x');
+    };
+    const check = (extra = {}) =>
+        spawnSync(process.execPath, [join(root, 'scripts/check-migration-rls.mjs')], {
+            cwd,
+            env: { ...env, ...extra },
+            encoding: 'utf8',
+        });
+    const table = 'CREATE TABLE t(id int); ALTER TABLE t ENABLE ROW LEVEL SECURITY;';
+
+    mkdirSync(join(cwd, 'supabase/migrations'), { recursive: true });
+    git('init', '-q');
+    add('20260101000000_old.sql', table);
+    add('20260101000001_placeholder.sql', '');
+    commit();
+    assert.equal(check().status, 0, 'no origin/main to compare with');
+    assert.notEqual(check({ MIGRATION_BASE: 'origin/main' }).status, 0, 'CI must not skip');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    assert.equal(check().status, 0, 'older migrations keep passing');
+
+    add('20260102000000_new.sql', table);
+    commit();
+    assert.match(check().stderr, /_new\.sql: CREATE TABLE without GRANT/);
+    add('20260102000000_new.sql', `${table} GRANT SELECT ON t TO authenticated;`);
+    assert.equal(check().status, 0);
+    add('20260102000000_new.sql', `-- skip-grant-check: service_role only\n${table}`);
+    assert.equal(check().status, 0);
+
+    add('bad-name.sql', 'SELECT 1;');
+    add('20260103000000_empty.sql', '');
+    const { status, stderr } = check();
+    assert.equal(status, 1);
+    assert.match(stderr, /bad-name\.sql: Invalid name/);
+    assert.match(stderr, /_empty\.sql: Empty file/);
 });
 
 test('shared changes deploy every consumer, including mixed pushes', (t) => {
@@ -247,26 +299,16 @@ test('release policy fails closed and is shared by CLI, local release and workfl
         'edge-check',
         'actionlint',
         'zizmor',
-        'native-tests (macos-latest)',
-        'native-tests (windows-latest)',
+        'native-tests',
     ];
     const green = checks.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
     const cases = [
         [green, 'ok'],
         [[], 'empty'],
         [green.slice(1), 'pending'],
-        [green.filter((run) => run.name !== 'native-tests (windows-latest)'), 'pending'],
-        [
-            green.map((run) => (run.name === 'native-tests (macos-latest)' ? { ...run, conclusion: 'failure' } : run)),
-            'failed',
-        ],
-        [[...green, { name: 'ios-check', status: 'completed', conclusion: 'skipped' }], 'ok'],
-        [[...green, { name: 'paths', status: 'completed', conclusion: 'skipped' }], 'ok'],
+        [green.filter((run) => run.name !== 'native-tests'), 'pending'],
+        [green.map((run) => (run.name === 'native-tests' ? { ...run, conclusion: 'failure' } : run)), 'failed'],
         [[...green, { name: 'native-tests (macos-15-intel)', status: 'completed', conclusion: 'failure' }], 'ok'],
-        [[...green, { name: 'clippy', status: 'completed', conclusion: 'failure' }], 'ok'],
-        [[...green, { name: 'clippy', status: 'completed', conclusion: 'cancelled' }], 'ok'],
-        [[...green, { name: 'clippy', status: 'completed', conclusion: 'timed_out' }], 'ok'],
-        [[...green, { name: 'clippy', status: 'in_progress', conclusion: null }], 'ok'],
     ];
     for (const conclusion of [
         'skipped',
@@ -284,10 +326,9 @@ test('release policy fails closed and is shared by CLI, local release and workfl
     for (const status of ['queued', 'in_progress']) {
         cases.push([[{ ...green[0], status, conclusion: null }, ...green.slice(1)], 'pending']);
     }
-    cases.push([[...green, { name: 'ios-check', status: 'completed', conclusion: 'failure' }], 'failed']);
     const { cwd, env, mock } = workspace(t);
     mkdirSync(join(cwd, 'scripts'));
-    for (const file of ['release.mjs', 'check-release-ci.mjs'])
+    for (const file of ['release.mjs', 'check-release-ci.mjs', 'release-commit.mjs'])
         writeFileSync(join(cwd, 'scripts', file), read(`scripts/${file}`));
     writeFileSync(join(cwd, 'package.json'), '{"version":"1.0.0"}');
     writeFileSync(join(cwd, 'scripts/version-bump.mjs'), 'process.stdout.write("BUMP_REACHED"); process.exit(42);');
@@ -318,6 +359,107 @@ test('release policy fails closed and is shared by CLI, local release and workfl
     }
 });
 
+test('release picks our Mac only when it can build, and stops before the bump when it is forced but unavailable', (t) => {
+    const { cwd, env, mock } = workspace(t);
+    const log = join(cwd, 'gh.log');
+    mkdirSync(join(cwd, 'scripts'));
+    for (const file of ['release.mjs', 'check-release-ci.mjs', 'release-commit.mjs'])
+        writeFileSync(join(cwd, 'scripts', file), read(`scripts/${file}`));
+    writeFileSync(join(cwd, 'package.json'), '{"version":"1.0.0"}');
+    writeFileSync(join(cwd, 'scripts/version-bump.mjs'), 'process.stdout.write("BUMP_REACHED"); process.exit(42);');
+    mock('git', 'exit 0');
+    mock('curl', '[ "$APP_RUNNING" = true ]');
+    mock(
+        'gh',
+        'case "$*" in *actions/runners*) printf "%s" "$ONLINE";; variable*) printf "%s" "$5" > "$GH_LOG";; esac',
+    );
+    const local = 'first-crack-mac';
+    const github = 'macos-latest';
+    for (const [flag, ONLINE, APP_RUNNING, expected] of [
+        [null, '1', 'false', local],
+        [null, '0', 'false', github],
+        [null, '', 'false', github],
+        [null, '1', 'true', github],
+        ['--mac=github', '1', 'false', github],
+        ['--mac=local', '1', 'false', local],
+        ['--mac=local', '0', 'false', null],
+        ['--mac=local', '1', 'true', null],
+        ['--mac=typo', '1', 'false', null],
+    ]) {
+        writeFileSync(log, '');
+        const result = spawnSync(
+            process.execPath,
+            ['scripts/release.mjs', 'patch', '--force', ...(flag ? [flag] : [])],
+            { cwd, env: { ...env, ONLINE, APP_RUNNING, GH_LOG: log }, encoding: 'utf8' },
+        );
+        const label = `${flag} online=${ONLINE} app=${APP_RUNNING}`;
+        assert.equal(readFileSync(log, 'utf8'), expected ?? '', `${label}: ${result.stderr}`);
+        assert.equal(result.stdout.includes('BUMP_REACHED'), expected !== null, label);
+    }
+});
+
+test('release skips the push tests only for a version-only commit whose parent passed CI', (t) => {
+    const green = [...read('scripts/check-release-ci.mjs').matchAll(/^ {4}'([\w-]+)',$/gm)].map(([, name]) => ({
+        name,
+        status: 'completed',
+        conclusion: 'success',
+    }));
+    for (const [label, flags, extra, expected] of [
+        ['green parent', [], '', '1'],
+        ['CI not checked', ['--force'], '', ''],
+        ['another file in the commit', [], 'other.txt', ''],
+    ]) {
+        const { cwd, env: inherited, mock } = workspace(t);
+        // This suite also runs inside a push hook, whose GIT_* variables would point at the real repository.
+        const env = Object.fromEntries(Object.entries(inherited).filter(([key]) => !key.startsWith('GIT_')));
+        const remote = mkdtempSync(join(tmpdir(), 'release-remote-'));
+        t.after(() => rmSync(remote, { recursive: true, force: true }));
+        const log = join(remote, 'push.log');
+        const git = (...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8' });
+        mkdirSync(join(cwd, 'scripts'));
+        mkdirSync(join(cwd, 'src-tauri'));
+        for (const file of ['release.mjs', 'check-release-ci.mjs', 'release-commit.mjs'])
+            writeFileSync(join(cwd, 'scripts', file), read(`scripts/${file}`));
+        for (const file of ['package.json', 'src-tauri/tauri.conf.json'])
+            writeFileSync(join(cwd, file), '{\n  "version": "1.0.0"\n}\n');
+        for (const file of ['src-tauri/Cargo.toml', 'src-tauri/Cargo.lock'])
+            writeFileSync(join(cwd, file), 'version = "1.0.0"\n');
+        writeFileSync(
+            join(cwd, 'scripts/version-bump.mjs'),
+            `import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+for (const file of ['package.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock'])
+    writeFileSync(file, readFileSync(file, 'utf8').replace('1.0.0', process.argv[2]));
+if (process.env.EXTRA) {
+    writeFileSync(process.env.EXTRA, 'x');
+    execFileSync('git', ['add', process.env.EXTRA]);
+}`,
+        );
+        mock('gh', 'case "$*" in *check-runs*) printf "%s" "$CHECK_RUNS";; *actions/runners*) printf 0;; esac');
+        git('init', '-q', '-b', 'main');
+        git('config', 'user.name', 'test');
+        git('config', 'user.email', 'test@example.com');
+        git('config', 'commit.gpgsign', 'false');
+        git('config', 'core.hooksPath', join(cwd, '.git/hooks'));
+        git('add', '-A');
+        git('commit', '-qm', 'base');
+        git('init', '-q', '--bare', join(remote, 'origin.git'));
+        git('remote', 'add', 'origin', join(remote, 'origin.git'));
+        git('push', '-q', 'origin', 'main');
+        writeFileSync(join(cwd, '.git/hooks/pre-push'), '#!/bin/sh\nprintf "%s" "$SKIP_VERIFY" > "$PUSH_LOG"\n', {
+            mode: 0o755,
+        });
+        const result = spawnSync(process.execPath, ['scripts/release.mjs', 'patch', '--mac=github', ...flags], {
+            cwd,
+            env: { ...env, SKIP_VERIFY: '', CHECK_RUNS: JSON.stringify(green), EXTRA: extra, PUSH_LOG: log },
+            encoding: 'utf8',
+        });
+        assert.equal(result.status, 0, `${label}: ${result.stderr}`);
+        assert.equal(readFileSync(log, 'utf8'), expected, label);
+        assert.match(git('ls-remote', 'origin'), /refs\/tags\/v1\.0\.1/, label);
+    }
+});
+
 test('official release workflows publish and roll back supported platforms without touching Intel files', (t) => {
     for (const workflow of ['release.yml', 'warm-release-cache.yml', 'ci.yml']) {
         assert.doesNotMatch(read(`.github/workflows/${workflow}`), /macos-15-intel|x86_64-apple-darwin/);
@@ -328,6 +470,7 @@ test('official release workflows publish and roll back supported platforms witho
         'aws',
         `printf '%s\\n' "$*" >> "$AWS_LOG"
 case "$*" in *x86_64.app.tar.gz*|*x86_64.dmg*|*First-Crack-x64.dmg*) exit 1;; esac
+case "$*" in "s3 ls "*Setup.exe*) [ "$NO_SETUP" != true ] || exit 1;; esac
 for arg in "$@"; do
   case "$arg" in sigs/*.sig) printf fixture-signature > "$arg";; esac
 done
@@ -335,7 +478,7 @@ case "$*" in *app.tar.gz*) [ "$FAIL_UPLOAD" != true ] || exit 1;; esac`,
     );
     for (const [target, files] of [
         ['macos-aarch64-apple-darwin', ['First Crack.app.tar.gz', 'First Crack.app.tar.gz.sig', 'First Crack.dmg']],
-        ['windows-x86_64-pc-windows-msvc', ['First Crack.msi', 'First Crack.msi.sig']],
+        ['windows-x86_64-pc-windows-msvc', ['First Crack.msi', 'First Crack.msi.sig', 'First-Crack-Setup.exe']],
     ]) {
         const directory = join(cwd, 'artifacts', target);
         mkdirSync(directory, { recursive: true });
@@ -380,6 +523,25 @@ case "$*" in *app.tar.gz*) [ "$FAIL_UPLOAD" != true ] || exit 1;; esac`,
         assert.match(calls, /releases\/latest\.json/);
         assert.match(calls, /releases\/latest\/First-Crack-arm64\.dmg/);
         assert.match(calls, /releases\/latest\/First-Crack-Windows\.msi/);
+        assert.match(calls, /releases\/latest\/First-Crack-Setup\.exe/);
+        // The updater would run an exe as an NSIS installer.
+        assert.match(manifest.platforms['windows-x86_64'].url, /\.msi$/);
+    }
+    // The setup exe is optional: a failed build or an older rollback target must not stop either workflow.
+    rmSync(join(cwd, 'artifacts/windows-x86_64-pc-windows-msvc/First-Crack-Setup.exe'));
+    for (const [workflow, step] of [
+        ['_publish-r2-reusable.yml', 'Upload binaries & latest.json to R2'],
+        ['rollback.yml', 'Validate target artifacts on R2'],
+        ['rollback.yml', 'Build latest.json + restore pointer and landing aliases'],
+    ]) {
+        writeFileSync(log, '');
+        const result = spawnSync('bash', ['-e', '-c', runBlock(step, workflow)], {
+            cwd,
+            env: { ...releaseEnv, VERSION: '1.3.27', NO_SETUP: 'true' },
+            encoding: 'utf8',
+        });
+        assert.equal(result.status, 0, `${workflow} without setup: ${result.stdout}\n${result.stderr}`);
+        assert.doesNotMatch(readFileSync(log, 'utf8'), /s3 cp .*Setup\.exe/);
     }
     writeFileSync(log, '');
     const validation = spawnSync('bash', ['-e', '-c', runBlock('Validate target artifacts on R2', 'rollback.yml')], {

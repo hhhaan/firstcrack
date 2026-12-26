@@ -9,7 +9,6 @@ export type BatchQuota = {
     max: number | null;
 };
 
-/** Pure so the plan→(cap, exceeded) table is testable without React Query wiring. */
 export function computeBatchQuota(params: { plan: string; chargeCount?: number }): BatchQuota {
     const isTrial = params.plan === 'trial' || params.plan === 'trial-event';
     const max = planChargeCap(params.plan);

@@ -1,7 +1,6 @@
 import { deriveRoastMetrics, isValidTimeSec } from '@shared/lib/roast-delta';
 import type { StoredRoastEvent } from '@shared/types/roast';
 
-/** Profile summary columns, every one derived from a single session's event marks. */
 export type SessionSummary = {
     charge_temp_celsius: number | null;
     drop_temp_celsius: number | null;

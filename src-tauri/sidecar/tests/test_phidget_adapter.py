@@ -149,7 +149,10 @@ def test_diagnostic_detach_history_distinguishes_network_and_ignores_close(remot
     assert all(event["channel"] == "bt" for event in history)
     sensor.close.side_effect = lambda: detached(sensor)
     adapter._close_quietly(sensor)
-    assert adapter.diagnostic_history() == history
+    # age_ms keeps advancing between reads, so compare everything else.
+    assert [{**event, "age_ms": 0} for event in adapter.diagnostic_history()] == [
+        {**event, "age_ms": 0} for event in history
+    ]
     adapter._session += 1
     sensor._fc_closing = False
     attached(sensor)

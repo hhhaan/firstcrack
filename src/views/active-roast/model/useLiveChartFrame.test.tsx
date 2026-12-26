@@ -9,7 +9,6 @@ import { useLiveChartFrame } from './useLiveChartFrame';
 
 type Params = Parameters<typeof useLiveChartFrame>[0];
 
-// Valley 90 °C at 10 s, rising to Drop at 25 s; then a deeper valley 65 °C at 30 s, rising to 40 s.
 const btAt = (t: number) => {
     if (t <= 10) return 200 - 11 * t;
     if (t <= 25) return 90 + (t - 10);

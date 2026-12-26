@@ -10,7 +10,6 @@ export interface PhaseSegment {
     color: string;
 }
 
-/** CSS phase fill tokens — resolved at call time for light/dark theme support. */
 const PHASE_FILL_CSS_VARS: Record<string, { varName: string; fallback: string }> = {
     Drying: { varName: '--color-phase-drying-fill', fallback: 'rgba(231,174,0,0.26)' },
     Maillard: { varName: '--color-phase-maillard-fill', fallback: 'rgba(0,145,203,0.26)' },

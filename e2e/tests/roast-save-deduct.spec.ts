@@ -171,7 +171,6 @@ test.describe('2c roast save with stock deduct', () => {
 
         await runRoastSaveWithDeduct(page, { beanName: 'E2E Roast Bean', weightKg: '2' });
 
-        // Real save_roast_op path applied deduct
         expect(db.lastSaveOpRequestedDeduct).toBe(true);
         expect(db.lastSaveOpDeductApplied).toBe(true);
         expect(db.sessions.length).toBeGreaterThanOrEqual(1);

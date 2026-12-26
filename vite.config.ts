@@ -19,7 +19,6 @@ const sentryProject: string | undefined = process.env.SENTRY_PROJECT;
 // → Sentry release가 조용히 깨진다). package.json을 직접 읽어 호출 경로와 무관하게 고정한다.
 const appVersion: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
-// https://vite.dev/config/
 export default defineConfig(async ({ command, mode }) => {
     if (command === 'build' && mode === 'production') {
         const env = loadEnv(mode, process.cwd(), 'VITE_');
@@ -34,12 +33,6 @@ export default defineConfig(async ({ command, mode }) => {
             __APP_VERSION__: JSON.stringify(appVersion),
         },
         build: {
-            rollupOptions: {
-                input: {
-                    main: fileURLToPath(new URL('./index.html', import.meta.url)),
-                    monitor: fileURLToPath(new URL('./roast-monitor.html', import.meta.url)),
-                },
-            },
             // 업로드용 소스맵은 필요하지만 배포물에 노출하지 않는다 — sentryVitePlugin이 업로드 후 삭제.
             sourcemap: sentryAuthToken ? 'hidden' : false,
         },

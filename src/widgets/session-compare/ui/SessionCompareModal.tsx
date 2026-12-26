@@ -33,7 +33,6 @@ import { CompareSidePanel } from './CompareSidePanel';
 interface SessionCompareModalProps {
     sessions: RoastSessionWithRelations[];
     title: string;
-    /** Name of the page the back button returns to. */
     backLabel: string;
     onClose: () => void;
 }

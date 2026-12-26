@@ -147,7 +147,6 @@ type AutoDetectionParams = Parameters<typeof realAutoDetection>[0];
 type ShortcutParams = Parameters<typeof realShortcuts>[0];
 type Preparation = Parameters<typeof admissionModule.useRoastChargeAdmission>[0];
 
-/** Order of the cross-hook calls a Charge makes. */
 const order: string[] = [];
 const wrappers = new WeakMap<object, unknown>();
 const record = <F extends (...args: never[]) => unknown>(name: string, fn: F): F => {
@@ -530,14 +529,12 @@ describe('ActiveRoast Charge entry', () => {
             expect(statusText()).toBe('planGate.charge_preparing');
             expect(confirmButton()?.disabled).toBe(true);
 
-            // Another machine: no dose. Back to the first: the confirmation returns.
             setMachine(machine('m2'));
             expect(lastPreparation()).toEqual({ machineId: 'm2', weightGrams: null });
             expect(doseInput()?.value).toBe('1.5');
             setMachine(machine('m1'));
             expect(lastPreparation()).toEqual({ machineId: 'm1', weightGrams: 1500 });
 
-            // Another workspace: empty draft, no dose. Back: both return.
             workspace.owner = 'other';
             rerender();
             expect(doseInput()?.value).toBe('');

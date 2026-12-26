@@ -19,6 +19,7 @@ import {
 import { useSidecarStatus } from '@features/machine-control';
 import { cn } from '@shared/lib/cn';
 import { sanitizeDecimal } from '@shared/lib/format';
+import { isCommitEnter } from '@shared/lib/ime';
 import { Button } from '@shared/ui/Button';
 import { checkboxCls, formErrorCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
@@ -30,7 +31,7 @@ import { SettingsCheckRow } from './SettingsOptionRow';
 import { SettingsSection } from './SettingsSection';
 
 const fieldCls =
-    'h-8 min-w-0 rounded-md border border-border bg-transparent px-3 text-xs text-primary outline-none focus-visible:border-secondary';
+    'h-8 min-w-0 rounded-md border border-border bg-transparent px-3 text-xs text-primary outline-none focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring';
 
 const builtinKey = (id: (typeof MANUAL_CONTROL_IDS)[number]) =>
     id === 'drum' ? 'activeRoast.controls.drum' : `activeRoast.noteEntry.${id}`;
@@ -51,7 +52,6 @@ function RangeBoundInput({
     ariaLabel: string;
     onCommit: (next: number) => boolean;
 }) {
-    // null = show the stored value; a string = what the user is typing.
     const [draft, setDraft] = useState<string | null>(null);
 
     return (
@@ -81,7 +81,6 @@ function LabelInput({
     ariaLabel: string;
     onCommit: (next: string) => boolean;
 }) {
-    // null = show the stored value; a string = what the user is typing.
     const [draft, setDraft] = useState<string | null>(null);
 
     return (
@@ -284,7 +283,7 @@ export function ManualControlSection() {
                             if (error) setError(null);
                         }}
                         onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
+                            if (isCommitEnter(event)) {
                                 event.preventDefault();
                                 add();
                             }

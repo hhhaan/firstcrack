@@ -161,6 +161,7 @@ fn collect(get: impl Fn(&str) -> Option<Value>) -> Value {
     };
 
     // roastertype_setup / machinesetup name the Artisan machine setup; preset matching needs them.
+    // Up to 2.1 the name was RoastProperties/roastertype.
     for key in [
         "Mode",
         "BTfunction",
@@ -173,6 +174,7 @@ fn collect(get: impl Fn(&str) -> Option<Value>) -> Value {
     }
     for (group, keys) in [
         ("Device", &["id"][..]),
+        ("RoastProperties", &["roastertype"][..]),
         (
             "ExtraDev",
             &[
@@ -205,6 +207,7 @@ fn collect(get: impl Fn(&str) -> Option<Value>) -> Value {
                 "host",
                 "port",
                 "wordorderLittle",
+                "littleEndianFloats",
             ][..],
         ),
     ] {
@@ -225,8 +228,8 @@ fn collect(get: impl Fn(&str) -> Option<Value>) -> Value {
         "BCDsAsInt",
         "Signed",
     ];
-    // Inputs 3–10 back the "+MODBUS 34/56/78/910" extra devices.
-    for channel in 1..=10 {
+    // Inputs 3–12 back the "+MODBUS 34/56/78/910/1112" extra devices.
+    for channel in 1..=12 {
         for field in modbus_fields {
             copy(format!("Modbus/input{channel}{field}"));
         }
@@ -267,24 +270,58 @@ pub(super) fn scan(home: &Path) -> Value {
     scan_macos(home).unwrap_or_else(|error| failure(Product::Artisan, error))
 }
 
+/// One registry value as the macOS plist would give it. Qt writes a list as REG_MULTI_SZ text, so
+/// number lists come back as strings. Names and formulas must stay strings: a formula read as a
+/// number would skip the calibration check.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn registry_setting(key: &str, kind: super::qsettings::RegKind, bytes: &[u8]) -> Value {
+    use super::qsettings::{registry_value, string_value};
+    let number_list =
+        key == "ExtraDev/extradevices" || key == "ChannelTares" || key.starts_with("S7/");
+    match registry_value(kind, bytes) {
+        Value::Array(items) if number_list => Value::Array(
+            items
+                .into_iter()
+                .map(|item| match item {
+                    Value::String(text) => string_value(&text),
+                    other => other,
+                })
+                .collect(),
+        ),
+        value => value,
+    }
+}
+
+/// Artisan saves `Mode` on every exit and takes the older location only when it is missing here.
+fn has_settings(result: &Value) -> bool {
+    result["settings"].get("Mode").is_some()
+}
+
 /// QSettings native format on Windows: `HKCU\Software\artisan-scope\Artisan`, groups as subkeys.
+/// Up to 1.6.2 the organization was `YourQuest`.
 #[cfg(target_os = "windows")]
 fn scan_windows() -> Result<Value, ImportError> {
-    use super::qsettings::{registry_value, RegKind};
+    use super::qsettings::RegKind;
     use winreg::{enums::*, RegKey};
 
-    let root =
-        match RegKey::predef(HKEY_CURRENT_USER).open_subkey(r"Software\artisan-scope\Artisan") {
-            Ok(root) => root,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Ok(empty(
-                    Product::Artisan,
-                    "not-found",
-                    Some("settings-not-found"),
-                ));
-            }
+    let mut roots = Vec::new();
+    for path in [
+        r"Software\artisan-scope\Artisan",
+        r"Software\YourQuest\Artisan",
+    ] {
+        match RegKey::predef(HKEY_CURRENT_USER).open_subkey(path) {
+            Ok(root) => roots.push(root),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(error.into()),
-        };
+        }
+    }
+    if roots.is_empty() {
+        return Ok(empty(
+            Product::Artisan,
+            "not-found",
+            Some("settings-not-found"),
+        ));
+    }
     if super::windows_process_running(&["Artisan.exe"])? {
         return Ok(empty(
             Product::Artisan,
@@ -292,26 +329,31 @@ fn scan_windows() -> Result<Value, ImportError> {
             Some("app-running"),
         ));
     }
-    let result = collect(|key| {
-        let (group, name) = key
-            .rsplit_once('/')
-            .map_or((None, key), |(g, n)| (Some(g), n));
-        let group = group.map(|g| root.open_subkey(g.replace('/', "\\")));
-        let raw = match &group {
-            Some(Ok(sub)) => sub.get_raw_value(name).ok()?,
-            Some(Err(_)) => return None,
-            None => root.get_raw_value(name).ok()?,
-        };
-        let kind = match raw.vtype {
-            REG_SZ | REG_EXPAND_SZ => RegKind::String,
-            REG_MULTI_SZ => RegKind::MultiString,
-            REG_BINARY => RegKind::Binary,
-            REG_DWORD => RegKind::Dword,
-            REG_QWORD => RegKind::Qword,
-            _ => RegKind::Other,
-        };
-        Some(registry_value(kind, &raw.bytes))
-    });
+    let read = |root: &RegKey| {
+        collect(|key| {
+            let (group, name) = key
+                .rsplit_once('/')
+                .map_or((None, key), |(g, n)| (Some(g), n));
+            let group = group.map(|g| root.open_subkey(g.replace('/', "\\")));
+            let raw = match &group {
+                Some(Ok(sub)) => sub.get_raw_value(name).ok()?,
+                Some(Err(_)) => return None,
+                None => root.get_raw_value(name).ok()?,
+            };
+            let kind = match raw.vtype {
+                REG_SZ | REG_EXPAND_SZ => RegKind::String,
+                REG_MULTI_SZ => RegKind::MultiString,
+                REG_BINARY => RegKind::Binary,
+                REG_DWORD => RegKind::Dword,
+                REG_QWORD => RegKind::Qword,
+                _ => RegKind::Other,
+            };
+            Some(registry_setting(key, kind, &raw.bytes))
+        })
+    };
+    let mut results: Vec<Value> = roots.iter().map(read).collect();
+    let chosen = results.iter().position(has_settings).unwrap_or(0);
+    let result = results.swap_remove(chosen);
     if super::windows_process_running(&["Artisan.exe"])? {
         return Err(ImportError::Changed);
     }
@@ -319,7 +361,19 @@ fn scan_windows() -> Result<Value, ImportError> {
 }
 
 fn scan_macos(home: &Path) -> Result<Value, ImportError> {
-    let path = home.join("Library/Preferences/org.artisan-scope.Artisan.plist");
+    let current = scan_plist(home, "org.artisan-scope.Artisan.plist")?;
+    let usable = has_settings(&current);
+    if usable || !matches!(current["status"].as_str(), Some("found" | "not-found")) {
+        return Ok(current);
+    }
+    // Artisan up to 1.6.2.
+    let legacy = scan_plist(home, "com.google.code.p.Artisan.plist")?;
+    let replace = current["status"] == "not-found" || has_settings(&legacy);
+    Ok(if replace { legacy } else { current })
+}
+
+fn scan_plist(home: &Path, name: &str) -> Result<Value, ImportError> {
+    let path = home.join("Library/Preferences").join(name);
     let before = match std::fs::symlink_metadata(&path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -474,6 +528,38 @@ mod tests {
     }
 
     #[test]
+    fn registry_number_lists_match_macos_and_text_lists_stay_text() {
+        use super::super::qsettings::RegKind;
+        // Qt's REG_MULTI_SZ: each item NUL-terminated, then one more NUL.
+        let read = |key, items: &[&str]| {
+            let bytes: Vec<u8> = items
+                .iter()
+                .flat_map(|item| item.encode_utf16().chain([0]))
+                .chain([0])
+                .flat_map(u16::to_le_bytes)
+                .collect();
+            registry_setting(key, RegKind::MultiString, &bytes)
+        };
+        assert_eq!(
+            read("ExtraDev/extradevices", &["33", "55"]),
+            serde_json::json!([33, 55])
+        );
+        assert_eq!(
+            read("ChannelTares", &["0", "1.5"]),
+            serde_json::json!([0, 1.5])
+        );
+        assert_eq!(read("S7/area", &["0", "1"]), serde_json::json!([0, 1]));
+        assert_eq!(
+            read("ExtraDev/extraname1", &["1", "{0}"]),
+            serde_json::json!(["1", "{0}"])
+        );
+        assert_eq!(
+            read("ExtraDev/extramathexpression1", &["2"]),
+            serde_json::json!(["2"])
+        );
+    }
+
+    #[test]
     fn does_not_infer_version() {
         let mut raw = Dictionary::new();
         raw.insert("artisan_version".into(), P::String("9.0".into()));
@@ -547,15 +633,62 @@ mod tests {
     }
 
     #[test]
-    fn modbus_channels_one_to_ten_are_imported() {
+    fn modbus_channels_one_to_twelve_are_imported() {
         let mut raw = Dictionary::new();
         raw.insert("Modbus.input1deviceId".into(), P::Integer(1.into()));
-        raw.insert("Modbus.input10deviceId".into(), P::Integer(10.into()));
-        raw.insert("Modbus.input11deviceId".into(), P::Integer(11.into()));
+        raw.insert("Modbus.input12deviceId".into(), P::Integer(12.into()));
+        raw.insert("Modbus.input13deviceId".into(), P::Integer(13.into()));
         let settings = extract(&encoded(raw, false)).unwrap()["settings"].clone();
         assert_eq!(settings["Modbus/input1deviceId"], 1);
-        assert_eq!(settings["Modbus/input10deviceId"], 10);
-        assert!(settings.get("Modbus/input11deviceId").is_none());
+        assert_eq!(settings["Modbus/input12deviceId"], 12);
+        assert!(settings.get("Modbus/input13deviceId").is_none());
+    }
+
+    #[test]
+    fn keys_of_older_versions_are_imported() {
+        let mut raw = Dictionary::new();
+        raw.insert("Modbus.input1slave".into(), P::Integer(1.into()));
+        raw.insert("Modbus.littleEndianFloats".into(), P::Boolean(true));
+        raw.insert(
+            "RoastProperties.roastertype".into(),
+            P::String("IMF".into()),
+        );
+        raw.insert(
+            "RoastProperties.operator".into(),
+            P::String("private".into()),
+        );
+        let settings = extract(&encoded(raw, false)).unwrap()["settings"].clone();
+        assert_eq!(settings["Modbus/input1slave"], 1);
+        assert_eq!(settings["Modbus/littleEndianFloats"], true);
+        assert_eq!(settings["RoastProperties/roastertype"], "IMF");
+        assert!(settings.get("RoastProperties/operator").is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn scanner_reads_the_old_location_only_when_the_new_one_has_no_settings() {
+        let home = tempfile::tempdir().unwrap();
+        let preferences = home.path().join("Library/Preferences");
+        std::fs::create_dir_all(&preferences).unwrap();
+        let write = |name: &str, setup: &str, mode: bool| {
+            let mut raw = Dictionary::new();
+            if mode {
+                raw.insert("Mode".into(), P::String("C".into()));
+            }
+            raw.insert("roastertype_setup".into(), P::String(setup.into()));
+            std::fs::write(preferences.join(name), encoded(raw, true)).unwrap();
+        };
+        let setup = || scan_macos(home.path()).unwrap()["settings"]["roastertype_setup"].clone();
+
+        write("com.google.code.p.Artisan.plist", "old", true);
+        assert_eq!(setup(), "old");
+        write("org.artisan-scope.Artisan.plist", "new", false);
+        assert_eq!(setup(), "old");
+        write("org.artisan-scope.Artisan.plist", "new", true);
+        assert_eq!(setup(), "new");
+        write("com.google.code.p.Artisan.plist", "old", false);
+        write("org.artisan-scope.Artisan.plist", "new", false);
+        assert_eq!(setup(), "new");
     }
 
     #[cfg(unix)]

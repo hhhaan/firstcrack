@@ -2,7 +2,6 @@ import { formatElapsed } from '@shared/lib/format';
 import { useEffect, useState } from 'react';
 import { useBbpStore } from './bbp';
 
-/** BBP 경과 시간 "M:SS" — 기록 중이 아니면 null. 1초 간격 갱신. */
 export const useBbpTimer = (): string | null => {
     const active = useBbpStore((s) => s.active);
     const recording = useBbpStore((s) => s.recording);

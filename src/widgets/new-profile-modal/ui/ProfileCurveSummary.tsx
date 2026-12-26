@@ -12,7 +12,6 @@ const valueCls =
     'flex items-baseline justify-between gap-2 rounded bg-surface px-2.5 py-2 text-sm text-primary tabular-nums';
 const unitCls = 'text-[11px] font-normal text-muted';
 
-/** Read-only: charge/drop temp, drop time, FC, DT·DTR — all cut from the source session's marks. */
 export const ProfileCurveSummary = ({ summary }: ProfileCurveSummaryProps) => {
     const { t } = useTranslation();
     const unit = useRoastSettings().temperatureUnit;

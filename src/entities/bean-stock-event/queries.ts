@@ -1,11 +1,11 @@
 import { recomputeInventoryAlerts } from '@shared/lib/cache-events';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
 import { dashboardKeys, inventoryQueryRoots, SHARED_STOCK_FRESHNESS } from '@shared/lib/query-keys';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { BeanStockEventInsert, StockSummary } from './api';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { BeanStockEvent, BeanStockEventInsert, StockSummary } from './api';
 import { beanStockEventApi } from './api';
+import { USAGE_WINDOW_DAYS } from './lib/outlook';
 
-/** Optimistic stock summary patch (also used by insert mutation onMutate). */
 export const applyStockEventDelta = (summary: StockSummary, event: BeanStockEventInsert): StockSummary => {
     const nextCurrent = summary.currentGrams + event.delta_grams;
     const nextAvailable = summary.availableGrams + event.delta_grams;
@@ -24,6 +24,8 @@ export const stockEventKeys = {
     summary: (beanId: string) => [...inventoryQueryRoots.beanStockSummary, beanId] as const,
     summariesRoot: inventoryQueryRoots.beanStockSummaries,
     summariesByUser: (userId: string) => [...inventoryQueryRoots.beanStockSummaries, userId] as const,
+    usageRoot: inventoryQueryRoots.beanGreenUsage,
+    usageByUser: (userId: string) => [...inventoryQueryRoots.beanGreenUsage, userId] as const,
     purchaseCostsRoot: inventoryQueryRoots.beanPurchaseCosts,
     purchaseCostsByUser: (userId: string) => [...inventoryQueryRoots.beanPurchaseCosts, userId] as const,
 };
@@ -36,16 +38,6 @@ export const useBeanStockEvents = (beanId: string) =>
         meta: { feature: 'inventory', table: 'bean_stock_events' },
     });
 
-export const useBeanStockSummary = (beanId: string) =>
-    useQuery({
-        queryKey: stockEventKeys.summary(beanId),
-        queryFn: () => beanStockEventApi.getStockSummary(beanId),
-        enabled: !!beanId && !isOptimisticId(beanId),
-        ...SHARED_STOCK_FRESHNESS,
-        meta: { feature: 'inventory', rpc: 'get_bean_stock_summary' },
-    });
-
-/** Same read as `useBeanStockSummaries`, for a caller that sets its own staleTime on the shared cache. */
 export const beanStockSummariesQuery = (userId: string) => ({
     queryKey: stockEventKeys.summariesByUser(userId),
     queryFn: () => beanStockEventApi.getStockSummariesByUser(userId),
@@ -62,6 +54,39 @@ export const useBeanPurchaseCosts = (userId: string) =>
         queryFn: () => beanStockEventApi.listPurchaseCostsByUser(userId),
         enabled: !!userId,
     });
+
+/** Green grams roasted per bean over the last 28 days. */
+export const useBeanUsage = (userId: string) =>
+    useQuery({
+        queryKey: stockEventKeys.usageByUser(userId),
+        queryFn: () =>
+            beanStockEventApi.getUsageByUser(userId, new Date(Date.now() - USAGE_WINDOW_DAYS * 24 * 60 * 60 * 1000)),
+        enabled: !!userId,
+        ...SHARED_STOCK_FRESHNESS,
+        meta: { feature: 'inventory', table: 'bean_stock_events' },
+    });
+
+const manualStockMoved = (qc: QueryClient, beanId: string, userId: string | undefined) => {
+    void qc.invalidateQueries({ queryKey: stockEventKeys.byBean(beanId) });
+    void qc.invalidateQueries({ queryKey: stockEventKeys.summary(beanId) });
+    void qc.invalidateQueries({ queryKey: stockEventKeys.summariesRoot });
+    void qc.invalidateQueries({ queryKey: stockEventKeys.purchaseCostsRoot });
+    if (userId) {
+        void qc.invalidateQueries({ queryKey: dashboardKeys.all(userId) });
+        recomputeInventoryAlerts(qc, userId);
+    }
+};
+
+/** Undo of a purchase, adjustment or write-off entered by hand. */
+export const useUndoStockEvent = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (event: Pick<BeanStockEvent, 'id' | 'bean_id' | 'user_id'>) =>
+            beanStockEventApi.removeManual(event.id),
+        meta: { feature: 'inventory', table: 'bean_stock_events' },
+        onSettled: (_data, _err, event) => manualStockMoved(qc, event.bean_id, event.user_id),
+    });
+};
 
 export const useInsertStockEvent = () => {
     const qc = useQueryClient();
@@ -98,16 +123,7 @@ export const useInsertStockEvent = () => {
                 for (const [queryKey, data] of ctx.prevSummaries) qc.setQueryData(queryKey, data);
             }
         },
-        onSettled: (_data, _err, newEvent: BeanStockEventInsert) => {
-            const beanId = newEvent.bean_id;
-            void qc.invalidateQueries({ queryKey: stockEventKeys.byBean(beanId) });
-            void qc.invalidateQueries({ queryKey: stockEventKeys.summary(beanId) });
-            void qc.invalidateQueries({ queryKey: stockEventKeys.summariesRoot });
-            void qc.invalidateQueries({ queryKey: stockEventKeys.purchaseCostsRoot });
-            if (newEvent.user_id) {
-                void qc.invalidateQueries({ queryKey: dashboardKeys.all(newEvent.user_id) });
-                recomputeInventoryAlerts(qc, newEvent.user_id);
-            }
-        },
+        onSettled: (_data, _err, newEvent: BeanStockEventInsert) =>
+            manualStockMoved(qc, newEvent.bean_id, newEvent.user_id),
     });
 };

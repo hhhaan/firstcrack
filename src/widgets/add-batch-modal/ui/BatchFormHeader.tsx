@@ -1,12 +1,13 @@
 import type { Machine } from '@entities/machine';
 import { getDateFnsLocale } from '@shared/i18n';
 import { cn } from '@shared/lib/cn';
+import { useAdvanceOnClose } from '@shared/lib/useAdvanceOnClose';
 import { Calendar } from '@shared/ui/calendar/Calendar';
 import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
 import { format } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SearchableSelect, useSelectMenu } from './SearchableSelect';
 
@@ -32,6 +33,8 @@ export const BatchFormHeader = ({
     const { t } = useTranslation();
     const dateMenu = useSelectMenu('date');
     const [ownCalendarOpen, setOwnCalendarOpen] = useState(false);
+    const dateRef = useRef<HTMLButtonElement>(null);
+    const advance = useAdvanceOnClose(dateRef);
     const calendarOpen = dateMenu?.open ?? ownCalendarOpen;
     const setCalendarOpen = (open: boolean) => {
         if (dateMenu) dateMenu.onOpenChange(open);
@@ -50,6 +53,9 @@ export const BatchFormHeader = ({
                 >
                     <PopoverTrigger asChild>
                         <button
+                            ref={dateRef}
+                            data-form-field
+                            data-value={date ? 'set' : ''}
                             type="button"
                             disabled={isDateDisabled}
                             className={cn(
@@ -73,12 +79,13 @@ export const BatchFormHeader = ({
                             )}
                         </button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
+                    <PopoverContent className="w-auto p-0" onCloseAutoFocus={advance.onCloseAutoFocus}>
                         <Calendar
                             mode="single"
                             selected={date}
                             onSelect={(d) => {
                                 onDateChange(d);
+                                advance.setPicked(d != null);
                                 setCalendarOpen(false);
                             }}
                             locale={getDateFnsLocale()}

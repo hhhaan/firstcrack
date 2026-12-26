@@ -20,10 +20,6 @@ const STATUS_CLASS: Record<string, string> = {
     failed: 'text-red-500',
 };
 
-/**
- * Between-batch reheat on the control rail: the switch, what is set, and the wait's status.
- * The values are typed in the dialog the summary opens, next to the picture of when it fires.
- */
 export const ReheatControlPanel = ({
     reheat,
     unit,
@@ -58,7 +54,6 @@ export const ReheatControlPanel = ({
                     disabled={disabled}
                     onCheckedChange={(checked) => {
                         reheat.setEnabled(checked);
-                        // Nothing to run yet: go straight to where the values are typed.
                         if (checked && !reheat.valid) setDialogOpen(true);
                     }}
                 />

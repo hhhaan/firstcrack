@@ -19,7 +19,6 @@ import { materializePlanBatch } from './materialize';
 
 type Result = { data: unknown; error: unknown };
 
-/** Supabase builder: chainable methods, single() resolves the result. */
 function chainable(result: Result) {
     const q: Record<string, ReturnType<typeof vi.fn>> = {};
     for (const m of ['insert', 'update', 'select', 'eq']) {
@@ -86,7 +85,6 @@ describe('materializePlanBatch', () => {
             existing,
         );
 
-        // Only defined patch fields + scheduling context — no default resets (yield_pct, notes, ...)
         expect(updateQ.update).toHaveBeenCalledWith({
             bean_name: 'Kenya',
             plan_id: 'plan-1',

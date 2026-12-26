@@ -30,7 +30,6 @@ interface Props {
     } | null;
     /** Curve points for the batch heat editor. Replay itself reads the same points via the model. */
     replayPoints: ReplayPoint[] | null;
-    /** 표시 온도 단위 — Replay 안내 문구용 */
     temperatureUnit: 'C' | 'F';
     hotkeysEnabled?: boolean;
     /** Saved curve is on screen. Sliders, Replay, and the heat editor stay off. */
@@ -138,7 +137,7 @@ export const MachineControlPanel = ({
                     aria-expanded={!collapsed}
                     aria-keyshortcuts={toggleControlKeys[0]}
                     title={`${collapsed ? 'Expand' : 'Collapse'} machine control (${formatShortcut(toggleControlKeys)})`}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-secondary hover:text-primary hover:bg-surface dark:hover:bg-surface-elevated cursor-pointer border-none bg-transparent"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-secondary hover:text-primary hover:bg-surface cursor-pointer border-none bg-transparent"
                 >
                     {collapsed ? <ChevronLeft size={14} strokeWidth={2} /> : <ChevronRight size={14} strokeWidth={2} />}
                 </button>

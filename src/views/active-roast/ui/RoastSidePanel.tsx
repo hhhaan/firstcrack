@@ -1,4 +1,4 @@
-import { PHASE_COLORS, SENSOR_COLORS } from '@features/active-roast/lib/colors';
+import { PHASE_COLORS } from '@features/active-roast/lib/colors';
 import { fcButtonStage, nextFcMark } from '@features/active-roast/lib/constants';
 import { effectiveCustomShortcuts } from '@features/active-roast/lib/event-buttons';
 import {
@@ -6,7 +6,6 @@ import {
     isReviewEditableEvent,
     reviewMarkToAdd,
 } from '@features/active-roast/lib/review-record-events';
-import type { RoastAlertKind } from '@features/active-roast/lib/roastAlerts';
 import { formatTemp, tempUnitLabel, toDisplayTemp } from '@features/active-roast/lib/temperature';
 import { type TemperatureUnit, useRoastSettings } from '@features/active-roast/model/settings';
 import { useCurveStyles } from '@features/active-roast/model/useCurveStyles';
@@ -14,6 +13,7 @@ import { isRoastEventMarkEnabled } from '@features/active-roast/model/useRoastKe
 import { type RoastLogEditOptions, RoastLogEntryEditor } from '@features/active-roast/ui/RoastLogEntryEditor';
 import { endRoastLabel, markDropLabel, roastEventLabel, roastReadyLabel } from '@shared/i18n/roast-event-label';
 import { formatElapsed } from '@shared/lib/format';
+import { isCommitEnter } from '@shared/lib/ime';
 import { useShortcutStore } from '@shared/store/keyboard-shortcuts';
 import type { LogEntry } from '@shared/types/roast';
 import { Play, Square } from 'lucide-react';
@@ -21,35 +21,34 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoastLogDisplayEntry, TargetDeltaResult } from '../lib/display-derivatives';
 import { EventButtons } from './EventButtons';
-import { RoastAlertBanner } from './RoastAlertBanner';
 import type { ReferenceRoastLog } from './RoastLogViewer';
 import { RoastSidePanelLayout } from './RoastSidePanelLayout';
 
 const READING_FIGURE =
     "font-inconsolata font-medium tabular-nums leading-none [font-feature-settings:'kern'_1,'tnum'_1,'lnum'_1,'zero'_0]";
 
+const HELD = 'opacity-40';
+
 const formatProbe = (celsius: number | null, unit: TemperatureUnit) =>
     celsius == null ? '—' : toDisplayTemp(celsius, unit).toFixed(1);
 
-const formatSigned = (value: number) => (value < 0 ? `−${Math.abs(value).toFixed(1)}` : Math.abs(value).toFixed(1));
+const formatSigned = (value: number) => `${value <= -0.05 ? '−' : '+'}${Math.abs(value).toFixed(1)}`;
 
 const MetricColumn = ({
     metric,
     testId,
     label,
     value,
-    // detailLabel,
-    // detail,
     color,
+    held = false,
     className = '',
 }: {
     metric?: string;
     testId?: string;
     label: string;
     value: string;
-    // detailLabel?: string;
-    // detail?: string;
     color: string;
+    held?: boolean;
     className?: string;
 }) => (
     <div
@@ -58,17 +57,12 @@ const MetricColumn = ({
         className={`flex min-w-0 flex-col items-end gap-1 text-right ${className}`}
     >
         <div className="text-[10px] font-medium leading-none text-muted">{label}</div>
-        <div className={`${READING_FIGURE} ${metric === 'Time' ? 'text-[34px]' : 'text-[36px]'}`} style={{ color }}>
+        <div
+            className={`${READING_FIGURE} ${metric === 'Time' ? 'text-[34px]' : 'text-[36px]'} ${held ? HELD : ''}`}
+            style={{ color }}
+        >
             {value}
         </div>
-        {/*{detailLabel != null && (
-            <>
-                <div className="mt-1.5 text-[11px] font-medium leading-none text-muted">{detailLabel}</div>
-                <div className={`${READING_FIGURE} text-[22px]`} style={{ color }}>
-                    {detail}
-                </div>
-            </>
-        )} */}
     </div>
 );
 
@@ -79,13 +73,15 @@ const SummaryCell = ({
     color,
     prominent = false,
     compact = false,
+    held = false,
 }: {
     testId?: string;
     label: string;
     value: string;
-    color: string;
+    color?: string;
     prominent?: boolean;
     compact?: boolean;
+    held?: boolean;
 }) => (
     <div data-testid={testId} className="flex min-w-0 flex-col items-end gap-1 text-right odd:last:col-span-2">
         <span
@@ -100,7 +96,7 @@ const SummaryCell = ({
                         ? 'text-[22px] @min-[232px]/readings:text-[28px]'
                         : 'text-[28px] @min-[232px]/readings:text-[32px]'
                     : 'text-[22px]'
-            }`}
+            } ${held ? HELD : ''}`}
             style={{ color }}
         >
             {value}
@@ -109,10 +105,9 @@ const SummaryCell = ({
 );
 
 const TARGET_DELTA_COLORS: Record<TargetDeltaResult['status'], string> = {
-    within: PHASE_COLORS.ready,
-    over: PHASE_COLORS.danger,
-    // Target delta "under" stays on the legacy ET accent; live ET readout uses curve styles.
-    under: SENSOR_COLORS.et,
+    within: 'var(--color-success-text)',
+    over: 'var(--color-danger-text)',
+    under: 'var(--color-secondary)',
 };
 
 interface RoastSidePanelProps {
@@ -121,23 +116,18 @@ interface RoastSidePanelProps {
     displayRoR: string;
     timeStr: string;
     unit: TemperatureUnit;
-    /** machine lifecycle phase (preheating/standby/roasting/ended) — control buttons */
     phase: string;
     readFeedback?: ReactNode;
     readingsStale?: boolean;
     charged: boolean;
     roastEnded: boolean;
-    // deltaBT: string | null;
-    // deltaET: string | null;
     targetDelta: TargetDeltaResult | null;
-    activeAlerts: RoastAlertKind[];
     dtrPct: number | null;
     devTimeStr: string;
     logEntries: LogEntry[];
     pressedButtons: Set<string>;
     roastLogDisplayEntries: RoastLogDisplayEntry[];
     referenceLog?: ReferenceRoastLog;
-    /** Machine whose control names and units label the live log. */
     machineId?: string | null;
     noteInput: string;
     onNoteChange: (value: string) => void;
@@ -173,10 +163,7 @@ export const RoastSidePanel = ({
     readingsStale = false,
     charged,
     roastEnded,
-    // deltaBT,
-    // deltaET,
     targetDelta,
-    activeAlerts,
     dtrPct,
     devTimeStr,
     logEntries,
@@ -212,8 +199,9 @@ export const RoastSidePanel = ({
         testId?: string;
         label: string;
         value: string;
-        color: string;
+        color?: string;
         prominent?: boolean;
+        compact?: boolean;
     }[] = [];
     if (showStartDev) {
         summaryCells.push(
@@ -240,6 +228,7 @@ export const RoastSidePanel = ({
             id: 'target-delta',
             testId: 'target-delta',
             prominent: true,
+            compact: true,
             label: 'Δ Target',
             value: formatSigned(targetDelta.deltaDisplay),
             color: TARGET_DELTA_COLORS[targetDelta.status],
@@ -254,6 +243,7 @@ export const RoastSidePanel = ({
             color: 'var(--color-primary)',
         });
     }
+    const held = readingsStale && !reviewing;
     const canMark = isRoastEventMarkEnabled(phase);
     const marksEnabled = reviewing ? Boolean(onAddEvent && logEditOptions) : canMark;
     const [eventDraft, setEventDraft] = useState<LogEntry | null>(null);
@@ -332,22 +322,14 @@ export const RoastSidePanel = ({
             roastLogDisplayEntries={roastLogDisplayEntries}
             referenceLog={referenceLog}
             machineId={machineId}
-            readingsAtTop={readings.length > 0 && activeAlerts.length === 0}
+            readingsAtTop={readings.length > 0}
             onRemoveLogEntry={onRemoveLogEntry}
             logEditOptions={logEditOptions}
             deletableEvent={reviewing ? isReviewDeletableEvent : undefined}
             editableEvent={reviewing ? isReviewEditableEvent : undefined}
         >
-            <RoastAlertBanner alerts={activeAlerts} />
             {readings.length > 0 && (
                 <div data-testid="roast-readings">
-                    {readingsStale &&
-                        !reviewing &&
-                        readings.some((reading) => reading.id !== 'time' && reading.value !== '—') && (
-                            <p role="status" className="mb-2 text-right text-[11px] text-warning">
-                                {t('activeRoast.readings.lastReading')}
-                            </p>
-                        )}
                     <div className="flex flex-col @min-[232px]/readings:hidden">
                         {readings.map((reading, index) => (
                             <div
@@ -361,7 +343,7 @@ export const RoastSidePanel = ({
                                     {reading.metric}
                                 </div>
                                 <div
-                                    className={`font-inconsolata font-medium leading-tight whitespace-nowrap ${reading.id === 'time' ? 'text-[34px]' : 'text-[36px]'}`}
+                                    className={`font-inconsolata font-medium leading-tight whitespace-nowrap ${reading.id === 'time' ? 'text-[34px]' : 'text-[36px]'} ${reading.id !== 'time' && held ? HELD : ''}`}
                                     style={{ color: reading.color }}
                                 >
                                     {reading.narrowValue}
@@ -378,6 +360,7 @@ export const RoastSidePanel = ({
                                 label={reading.label}
                                 value={reading.value}
                                 color={reading.color}
+                                held={reading.id !== 'time' && held}
                                 className={
                                     readings.length === 1
                                         ? 'col-span-2'
@@ -396,13 +379,17 @@ export const RoastSidePanel = ({
                     className={`grid grid-cols-2 gap-x-1 gap-y-2.5 @min-[232px]/readings:gap-x-3 ${readings.length > 0 ? 'border-t border-border-subtle pt-2.5' : ''}`}
                 >
                     {visibleSummaryCells.map((cell) => (
-                        <SummaryCell key={cell.id} {...cell} compact={compactDevelopment} />
+                        <SummaryCell
+                            key={cell.id}
+                            {...cell}
+                            compact={cell.compact || compactDevelopment}
+                            held={cell.id === 'target-delta' && held}
+                        />
                     ))}
                 </div>
             )}
             {readFeedback}
 
-            {/* Control Panel */}
             <div className="flex flex-col gap-1.5 border-t border-border-subtle pt-2.5">
                 <div className="flex flex-col gap-1.5">
                     {phase === 'preheating' && !chargeWait && (
@@ -458,7 +445,7 @@ export const RoastSidePanel = ({
                         type="button"
                         className={`flex items-center justify-center gap-1 py-2 rounded-md border-none text-xs font-semibold transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                             endDisabled
-                                ? 'bg-surface dark:bg-surface-elevated text-muted cursor-default'
+                                ? 'bg-surface text-muted cursor-default'
                                 : 'bg-action text-on-action hover:bg-action/85 active:bg-secondary cursor-pointer'
                         }`}
                     >
@@ -559,24 +546,23 @@ export const RoastSidePanel = ({
                 )}
             </div>
 
-            {/* Add Note */}
             <div className="flex flex-col gap-1.5">
                 <textarea
                     value={noteInput}
                     onChange={(e) => onNoteChange(e.target.value)}
                     onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && noteInput.trim()) {
+                        if (isCommitEnter(e) && !e.shiftKey && noteInput.trim()) {
                             e.preventDefault();
                             onNoteSubmit();
                         }
                     }}
-                    placeholder="Add note... (Enter to save)"
-                    className="h-16 resize-none rounded border border-transparent bg-surface px-2 py-1.5 text-xs text-primary outline-none placeholder:text-muted focus-visible:border-secondary dark:bg-surface-elevated"
+                    placeholder={t('activeRoast.actions.addNotePlaceholder')}
+                    className="h-16 resize-none rounded border border-transparent bg-surface px-2 py-1.5 text-xs text-primary outline-none placeholder:text-muted focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring"
                 />
                 <button
                     onClick={onNoteSubmit}
                     disabled={!noteInput.trim()}
-                    className="px-2.5 py-1.5 rounded-md border-none text-xs font-semibold bg-surface dark:bg-surface-elevated text-muted hover:text-primary disabled:opacity-40 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-md border-none text-xs font-semibold bg-surface text-muted hover:text-primary disabled:opacity-40 cursor-pointer"
                     type="button"
                 >
                     +

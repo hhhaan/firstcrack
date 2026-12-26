@@ -16,7 +16,6 @@ function attempt(status: number, headers: Record<string, string> = {}, body = ''
 
 const LIMITS: RetryLimits = { maxAttempts: 4, baseWaitMs: 500, maxWaitMs: 4_000, maxTotalWaitMs: 6_000 };
 
-/** Collects what would have been slept so a test can assert the exact wait sequence. */
 function recorder() {
     const waits: number[] = [];
     return {

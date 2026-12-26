@@ -31,7 +31,6 @@ const hasNumericSample = (values: readonly (number | null)[] | undefined): boole
 
 const CONTROL_CHANGE_FONT_SIZE = 12;
 const CONTROL_CHANGE_DOT_PX = 4;
-/** Change stamp appears once the live tail is this far past the write. */
 const CONTROL_CHANGE_LABEL_DELAY_SEC = 5;
 
 type ControlPoint = readonly [number, number | null];
@@ -89,7 +88,6 @@ const controlMarks = (
     };
 };
 
-/** Stored reference behind the live curve. Same stroke as the live curve, at reference opacity. Gaps stay broken. */
 const referenceLineSeries = (
     name: string,
     xs: number[],
@@ -423,7 +421,6 @@ export const buildControlSeries = (params: ControlSeriesParams): object[] => {
     return series;
 };
 
-/** BT 축 위에 이벤트 라벨. 한 번에 배치해서 박스가 겹치면 위/아래로 밀어낸다. */
 export const buildCurveLabelSeries = (
     items: CurveLabelItem[],
     scale = 1,
@@ -509,7 +506,6 @@ const phaseBarLabel = (width: number, name: string, timeLabel: string, fontSize:
     return null;
 };
 
-// Color line on the plot bottom, with the name and time just above it.
 export const buildPhaseSeries = (params: PhaseSeriesParams) => {
     const { phaseSegments, tempMinC, tempMaxC, temperatureUnit, colors, fontScale = 1 } = params;
     // The bar keeps its height; only the label follows the font setting.

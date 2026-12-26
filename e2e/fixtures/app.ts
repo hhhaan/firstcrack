@@ -50,12 +50,14 @@ export async function chooseSelect(control: Locator, value: string) {
 
 export async function createBeanViaUi(page: Page, name: string, stockKg: string) {
     await goNav(page, 'beans');
-    await page.getByTestId('beans-add-lot').click();
-    await expect(page.getByTestId('add-bean-modal')).toBeVisible();
+    // An empty inventory is the form itself; otherwise the button opens it in a dialog.
+    const addButton = page.getByTestId('beans-add-lot');
+    await expect(addButton.or(page.getByTestId('bean-form'))).toBeVisible();
+    if (await addButton.isVisible()) await addButton.click();
     await page.getByTestId('bean-form-name').fill(name);
     await page.getByTestId('bean-form-stock').fill(stockKg);
     await page.getByTestId('bean-form-submit').click();
-    await expect(page.getByTestId('add-bean-modal')).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByTestId('bean-form')).toBeHidden({ timeout: 15_000 });
 }
 
 export async function runRoastSaveWithDeduct(page: Page, opts: { beanName?: string; weightKg: string }) {
@@ -63,7 +65,6 @@ export async function runRoastSaveWithDeduct(page: Page, opts: { beanName?: stri
     // Hardware-free charge: real roasting store phase machine via VITE_E2E bridge
     await page.waitForFunction(() => Boolean(window.__FC_E2E__?.forceChargedSession), null, { timeout: 15_000 });
     await page.evaluate(() => window.__FC_E2E__?.forceChargedSession());
-    // Dismiss tour if still present (persist seed + force)
     const tour = page.locator('[data-tour-overlay="spotlight"]');
     if (await tour.count()) {
         await page.keyboard.press('Escape');
@@ -84,7 +85,6 @@ export async function runRoastSaveWithDeduct(page: Page, opts: { beanName?: stri
     // weight change enables deduct — check after fill
     await page.getByTestId('roast-summary-deduct').check({ force: true });
     await page.getByTestId('roast-summary-save').click();
-    // summary closes after save
     await expect(page.getByTestId('roast-summary-save')).toBeHidden({ timeout: 20_000 });
     // Linked schedule batch may open continue/done modal
     const batchDone = page.getByTestId('plan-batch-done');

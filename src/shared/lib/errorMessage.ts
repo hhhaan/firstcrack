@@ -1,4 +1,3 @@
-/** Extract a human-readable message from unknown throw values. */
 export const errorMessage = (err: unknown): string => {
     if (typeof err === 'string') return err;
     if (err instanceof Error) return err.message;
@@ -8,7 +7,6 @@ export const errorMessage = (err: unknown): string => {
     return '';
 };
 
-/** Transport-level strings that tell the user nothing actionable. */
 const OPAQUE_NETWORK_SNIPPETS = [
     'failed to fetch',
     'fetch failed',
@@ -28,7 +26,6 @@ export const isOpaqueNetworkMessage = (msg: string): boolean => {
     return OPAQUE_NETWORK_SNIPPETS.some((snippet) => n.includes(snippet));
 };
 
-/** Fetch/transport failures whose raw text should not leak into UI copy. */
 export const isOpaqueNetworkError = (err: unknown): boolean => {
     if (err instanceof TypeError) return true;
     return isOpaqueNetworkMessage(errorMessage(err));

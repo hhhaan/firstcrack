@@ -135,7 +135,6 @@ describe('product matching (#131 unmapped lines silently skip stock deduction)',
     type MappingRow = { external_key: string; product_id: string };
     type Fixture = { products: ProductRow[]; mappings?: MappingRow[]; mappingError?: boolean };
 
-    /** Dispatches on table: `products` → `.select().eq().not()`, `product_channel_skus` → `.select().eq().eq()`. */
     const fakeSupabase = (fx: Fixture): Supabase =>
         ({
             from: (table: string) =>
@@ -170,7 +169,6 @@ describe('product matching (#131 unmapped lines silently skip stock deduction)',
         ...over,
     });
 
-    /** Full path: collect keys from the order → fetch products → resolve the line. */
     const match = async (l: CanonicalOrderLine, products: ProductRow[], extra: Omit<Fixture, 'products'> = {}) => {
         const order = { lines: [l] } as CanonicalOrder;
         const map = await buildProductMap(fakeSupabase({ products, ...extra }), 'user-1', 'shopify', [order]);

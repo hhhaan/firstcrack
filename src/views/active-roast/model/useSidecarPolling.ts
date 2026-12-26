@@ -39,7 +39,6 @@ const isUnauthorizedSidecar = (err: unknown): boolean => errorMessage(err).toLow
 const finiteRawTemperature = (value: number | null | undefined): number | null =>
     typeof value === 'number' && Number.isFinite(value) ? value : null;
 
-/** Fields every accepted reading carries: the whole BBP sample, and the base of a live point. */
 const sampleFromReading = (data: TemperatureReading, bt: number, sensorTimestamp: number | null) =>
     ({
         bt,
@@ -69,15 +68,12 @@ const livePointFromReading = (
     heaterSet: data.heater_set ?? null,
 });
 
-/** 폴링 중 누적하는 실시간 측정 포인트 */
 export type { LiveRoastPoint } from '@shared/types/roast';
 
 interface Params {
     /** 뷰가 화면에 노출되어 있는지 여부 (CSS hide → show 전환 감지) */
     isActive: boolean;
-    /** 현재 로스팅 단계 */
     phase: string;
-    /** 온도 폴링 주기 (ms) */
     pollIntervalMs: number;
     enterPreheating: (capabilities?: string[]) => void;
     setConnected: (connected: boolean, capabilities?: string[]) => void;
@@ -87,7 +83,6 @@ interface Params {
     chargeBt?: number | null;
 }
 
-/** idle 중 /status 재확인 주기 — 온도 폴링보다 느슨 (부하 거의 없음). */
 export const IDLE_STATUS_POLL_MS = 5000;
 
 type SidecarStatusLike = {
@@ -195,7 +190,6 @@ export const useSidecarPolling = ({
     const sidecarGenerationRef = useRef(0);
     const lastMachineRef = useRef(useRoastingStore.getState().machineSnapshot);
 
-    // sessionId가 새로 설정되면 TSV 파일을 헤더로 초기화한다.
     useEffect(() => {
         if (!sessionId) return;
         void initSessionTsv(sessionId).catch(() => {});
@@ -366,7 +360,7 @@ export const useSidecarPolling = ({
             });
         };
 
-        check(); // ready 이후 1회 (기존 isActive 전환 동작 보존)
+        check();
         const id = idleWatch ? setInterval(check, IDLE_STATUS_POLL_MS) : undefined;
         return () => {
             cancelled = true;

@@ -1,3 +1,4 @@
+import { newOptimisticId } from '@shared/lib/optimistic-id';
 import type { CuppingEvent, CuppingFormTemplate, CuppingSample, Json } from '@shared/types/database.types';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addDays } from 'date-fns';
@@ -16,7 +17,6 @@ import { PRESET_FORMS, SCA_V1_FORM } from './lib/form';
 import { cuppingInviteUrl, cuppingPublicBaseUrl, generateCuppingToken } from './lib/token';
 
 export const cuppingKeys = {
-    /** Every events list and detail (filter `key[1] === 'detail'` to skip details). */
     eventsRoot: ['cupping_events'] as const,
     events: (userId: string) => ['cupping_events', userId] as const,
     event: (eventId: string) => ['cupping_events', 'detail', eventId] as const,
@@ -46,7 +46,6 @@ function setEventActiveInvite(
     return events.map((e) => (e.id === eventId ? { ...e, active_invite: invite } : e));
 }
 
-/** Find event summary in any user events list cache (skips detail keys). */
 export function findEventSummaryInCache(qc: QueryClient, eventId: string): CuppingEventSummary | undefined {
     const queries = qc.getQueriesData<CuppingEventSummary[]>({ queryKey: cuppingKeys.eventsRoot });
     for (const [key, data] of queries) {
@@ -72,7 +71,6 @@ export function syncActiveInviteCache(qc: QueryClient, eventId: string, invite: 
         return;
     }
 
-    // No userId: patch every loaded events list that contains this event
     const queries = qc.getQueriesData<CuppingEventSummary[]>({ queryKey: cuppingKeys.eventsRoot });
     for (const [key, data] of queries) {
         if (key[1] === 'detail') continue;
@@ -123,7 +121,6 @@ export function writeThroughInvitesFromEvents(qc: QueryClient, events: CuppingEv
         const invite = ev.ended_at ? null : (ev.active_invite ?? null);
         qc.setQueryData<ActiveInvite>(cuppingKeys.invite(ev.id), invite);
 
-        // Keep detail.ended_at aligned when detail is already cached
         if (ev.ended_at) {
             qc.setQueryData<CuppingEvent | undefined>(cuppingKeys.event(ev.id), (old) =>
                 old && old.ended_at !== ev.ended_at
@@ -224,7 +221,7 @@ export const useCreateCuppingEvent = (userId: string) => {
         onMutate: async (input) => {
             await qc.cancelQueries({ queryKey: cuppingKeys.events(userId) });
             const prev = qc.getQueryData<CuppingEventSummary[]>(cuppingKeys.events(userId));
-            const tempId = `opt_${crypto.randomUUID()}`;
+            const tempId = newOptimisticId();
             const now = new Date().toISOString();
             const optimistic: CuppingEventSummary = {
                 id: tempId,
@@ -344,7 +341,7 @@ export const useAddCuppingSamples = (userId: string, eventId: string) => {
             const prevEvents = qc.getQueryData<CuppingEventSummary[]>(cuppingKeys.events(userId));
             const now = new Date().toISOString();
             const baseOrder = prevSamples?.length ?? 0;
-            const tempIds = items.map(() => `opt_${crypto.randomUUID()}`);
+            const tempIds = items.map(() => newOptimisticId());
             const optimistic: CuppingSampleWithMeta[] = items.map((item, i) =>
                 toSampleWithMeta(
                     {
@@ -377,7 +374,6 @@ export const useAddCuppingSamples = (userId: string, eventId: string) => {
                 const mapped = realSamples.map((s, i) => toSampleWithMeta(s, kept.length + i));
                 return [...kept, ...mapped];
             });
-            // Keep events list counts accurate without full refetch
             void qc.invalidateQueries({ queryKey: cuppingKeys.samples(eventId) });
             void qc.invalidateQueries({ queryKey: cuppingKeys.events(userId) });
         },
@@ -457,7 +453,6 @@ export const useDeleteCuppingSample = (userId: string, eventId: string) => {
     });
 };
 
-/** Reorder samples by full ordered id list. Optimistic; reverts on error. */
 export const useReorderCuppingSamples = (eventId: string) => {
     const qc = useQueryClient();
     return useMutation({
@@ -473,7 +468,6 @@ export const useReorderCuppingSamples = (eventId: string) => {
                 const s = byId.get(orderedIds[i]);
                 if (s) next.push({ ...s, sort_order: i });
             }
-            // Keep any ids missing from orderedIds (shouldn't happen) at the end
             for (const s of prev) {
                 if (!orderedIds.includes(s.id)) next.push(s);
             }
@@ -499,7 +493,7 @@ export const useCreateEventInvite = (userId: string, eventId: string) => {
             const prevEvents = qc.getQueryData<CuppingEventSummary[]>(cuppingKeys.events(userId));
             if (prevInvite) return { prevInvite, prevEvents, skipped: true as const };
 
-            const tempId = `opt_${crypto.randomUUID()}`;
+            const tempId = newOptimisticId();
             const token = generateCuppingToken();
             const now = new Date();
             const expires = addDays(now, input?.expiresInDays ?? 7);
@@ -552,7 +546,6 @@ export const useRevokeCuppingInvite = (eventId: string, userId?: string) => {
             if (userId && ctx?.prevEvents) qc.setQueryData(cuppingKeys.events(userId), ctx.prevEvents);
         },
         onSuccess: () => {
-            // Confirm null on both keys after server revoke
             syncActiveInviteCache(qc, eventId, null, userId);
         },
     });

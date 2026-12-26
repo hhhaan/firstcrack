@@ -7,7 +7,6 @@ let server: http.Server | null = null;
 export default async function globalSetup(_config: FullConfig) {
     try {
         server = await startSidecarMock(9999);
-        // store for teardown
         (globalThis as { __E2E_SIDECAR__?: http.Server }).__E2E_SIDECAR__ = server;
     } catch (err) {
         const code = (err as NodeJS.ErrnoException).code;

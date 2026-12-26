@@ -1,6 +1,5 @@
 import type { PlanBatchHandoff, PlanBatchWithProgress } from '@shared/types/database.types';
 
-/** Map a day-plan batch row into the in-session handoff shape. */
 export const toPlanBatchHandoff = (batch: PlanBatchWithProgress): PlanBatchHandoff => ({
     planBatchId: batch.id,
     planId: batch.plan_id,

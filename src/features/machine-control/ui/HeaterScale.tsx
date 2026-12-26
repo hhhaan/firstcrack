@@ -2,7 +2,7 @@ import type { ControlLimit } from '@entities/machine';
 import { cn } from '@shared/lib/cn';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CONVERGE_TOLERANCE } from '../lib/controlSender';
+import { convergeTolerance } from '../lib/controlScale';
 import {
     isLeftTick,
     PERCENT_SNAP,
@@ -11,7 +11,7 @@ import {
     showLiveFollow,
     stepPercent,
 } from '../lib/snapPercent';
-import { useHoldRepeat } from '../lib/useHoldRepeat';
+import { usePressAction } from '../lib/usePressAction';
 import { type ChannelKey, channelScaleLabel } from './ChannelChip';
 
 const SCALE_TONE: Record<ChannelKey, { edge: string; fill: string }> = {
@@ -39,7 +39,7 @@ const stepBtnCls =
     'flex h-8 flex-1 items-center justify-center rounded-md border border-border bg-transparent font-inconsolata text-[14px] text-secondary hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed';
 
 /**
- * 숫자 버튼·±5는 5% 즉시 전송. 키보드는 1단위, 큰 숫자 입력은 Enter로 확정할 때 전송.
+ * 숫자 버튼은 해당 눈금, ±5는 현재 값에서 그대로 5 이동해 즉시 전송. 키보드는 1단위, 큰 숫자 입력은 Enter로 확정할 때 전송.
  * 채움·손잡이·선택 숫자는 desired(드래그 중엔 preview). 가로선·기기 n은 커밋 뒤에만.
  */
 export const HeaterScale = ({
@@ -69,7 +69,10 @@ export const HeaterScale = ({
     const span = max - min || 1;
     const [preview, setPreview] = useState<number | null>(null);
     const shown = preview ?? current;
-    const live = !unsupported && preview == null && showLiveFollow(value, feedback, CONVERGE_TOLERANCE);
+    const live =
+        !unsupported &&
+        preview == null &&
+        showLiveFollow(value, feedback, convergeTolerance(role === 'heater' ? max : undefined));
     const fillPct = Math.min(100, Math.max(0, ((shown - min) / span) * 100));
     const livePct = feedback != null ? Math.min(100, Math.max(0, ((feedback - min) / span) * 100)) : null;
     const selected = Math.round(shown);
@@ -95,10 +98,10 @@ export const HeaterScale = ({
         setPreview(next);
     };
 
-    const plusHold = useHoldRepeat(
+    const plusPress = usePressAction(
         () => {
             if (blocked) return;
-            const next = stepPercent(valueRef.current, 5, min, max);
+            const next = stepPercent(valueRef.current, PERCENT_SNAP, min, max);
             if (next === valueRef.current) return;
             valueRef.current = next;
             onChange(role, next);
@@ -109,10 +112,10 @@ export const HeaterScale = ({
             valueRef.current = current;
         },
     );
-    const minusHold = useHoldRepeat(
+    const minusPress = usePressAction(
         () => {
             if (blocked) return;
-            const next = stepPercent(valueRef.current, -5, min, max);
+            const next = stepPercent(valueRef.current, -PERCENT_SNAP, min, max);
             if (next === valueRef.current) return;
             valueRef.current = next;
             onChange(role, next);
@@ -210,7 +213,7 @@ export const HeaterScale = ({
                     disabled={blocked}
                     aria-label={`${label} minus 5`}
                     className={stepBtnCls}
-                    {...minusHold}
+                    {...minusPress}
                 >
                     −5
                 </button>
@@ -220,7 +223,7 @@ export const HeaterScale = ({
                     disabled={blocked}
                     aria-label={`${label} plus 5`}
                     className={stepBtnCls}
-                    {...plusHold}
+                    {...plusPress}
                 >
                     +5
                 </button>

@@ -21,7 +21,6 @@ from roaster_registry import ROASTER_REGISTRY
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "artisan" / "Buhler"
 
-# registry key → Artisan .aset filename
 KEY_TO_ASET = {
     "buhler_rm20_simatic": "RM_20_Simatic.aset",
     "buhler_rm20_simatic_legacy": "RM_20_Simatic_Legacy.aset",
@@ -98,12 +97,12 @@ def parse_artisan_buhler_aset(path: Path) -> dict:
         }
 
     # Role map used by FC (read-only subset of Artisan channels)
-    # fan = Air = {0}; drum = Drum = {1} (etypesdefault)
+    # etypesdefault puts Air at {0} (our fan) and Drum at {1}
     role_from_artisan = {
         "BT": by_name["BT"],
         "ET": by_name["IT"],  # inlet/burner as ET substitute
-        "fan": by_name["{0}"],  # Air
-        "drum": by_name["{1}"],  # Drum
+        "fan": by_name["{0}"],
+        "drum": by_name["{1}"],
     }
 
     return {
@@ -151,8 +150,8 @@ def test_buhler_registry_matches_artisan_aset(key: str, aset_name: str) -> None:
 def test_buhler_air_drum_not_swapped_simatic() -> None:
     """Guard: Air={0} off 24, Drum={1} off 8 on RM20 Simatic (regression for swap)."""
     artisan = parse_artisan_buhler_aset(FIXTURES / "RM_20_Simatic.aset")
-    assert artisan["by_name"]["{0}"]["offset"] == 24  # Air → fan
-    assert artisan["by_name"]["{1}"]["offset"] == 8  # Drum → drum
+    assert artisan["by_name"]["{0}"]["offset"] == 24
+    assert artisan["by_name"]["{1}"]["offset"] == 8
     roles = _role_map(ROASTER_REGISTRY["buhler_rm20_simatic"]["default_params"]["channels"])
     assert roles["fan"]["offset"] == 24
     assert roles["drum"]["offset"] == 8

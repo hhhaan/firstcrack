@@ -166,7 +166,6 @@ describe('useRoastLifecycle Charge entry', () => {
     });
 
     describe.each([
-        // [chargePrepared, writable, exceeded, warning or null, starts]
         [false, true, false, null, false],
         [false, false, true, null, false],
         [undefined, true, false, null, true],

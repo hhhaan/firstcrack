@@ -219,7 +219,6 @@ pub(super) fn process_running(args: &[&str]) -> Result<bool, ImportError> {
     }
 }
 
-#[cfg(desktop)]
 async fn read(app: tauri::AppHandle, product: Product) -> Result<Value, &'static str> {
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
@@ -256,25 +255,22 @@ async fn read(app: tauri::AppHandle, product: Product) -> Result<Value, &'static
     }
 }
 
-#[cfg(all(desktop, any(target_os = "macos", target_os = "windows")))]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 static SCANS: std::sync::LazyLock<[std::sync::Arc<tokio::sync::Semaphore>; 3]> =
     std::sync::LazyLock::new(|| {
         std::array::from_fn(|_| std::sync::Arc::new(tokio::sync::Semaphore::new(1)))
     });
 
-#[cfg(desktop)]
 #[tauri::command]
 pub async fn read_firescope_settings(app: tauri::AppHandle) -> Result<Value, &'static str> {
     read(app, Product::Firescope).await
 }
 
-#[cfg(desktop)]
 #[tauri::command]
 pub async fn read_artisan_settings(app: tauri::AppHandle) -> Result<Value, &'static str> {
     read(app, Product::Artisan).await
 }
 
-#[cfg(desktop)]
 #[tauri::command]
 pub async fn read_cropster_settings(app: tauri::AppHandle) -> Result<Value, &'static str> {
     read(app, Product::Cropster).await

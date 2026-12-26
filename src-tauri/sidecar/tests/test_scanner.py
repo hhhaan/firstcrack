@@ -48,7 +48,6 @@ async def _close_client(_reader, writer):
 
 
 async def test_scan_detects_open_local_listener():
-    # Bind ephemeral port on 127.0.0.1
     server = await asyncio.start_server(_close_client, "127.0.0.1", 0)
     port = server.sockets[0].getsockname()[1]
     try:
@@ -60,7 +59,6 @@ async def test_scan_detects_open_local_listener():
 
 
 async def test_scan_closed_port_empty():
-    # Pick a free port and do not listen
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
         free_port = s.getsockname()[1]

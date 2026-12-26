@@ -1,4 +1,6 @@
+import { i18n } from '@shared/i18n';
 import { logEntryTimeSec } from '@shared/lib/time-edit';
+import { useToastStore } from '@shared/store/toast';
 import type { LogEntry } from '@shared/types/roast';
 import { useEffect, useRef, useState } from 'react';
 import { type AlertSoundKind, playAlertSound, primeAlertAudio } from '../lib/alertSound';
@@ -10,6 +12,7 @@ import {
     type RoastAlertKind,
     stepChargeTemp,
     type TimeAlertConfig,
+    type TimeAlertKind,
 } from '../lib/roastAlerts';
 import type { SensorObservation } from '../lib/sensorObservation';
 import { useRoastingStore } from './status';
@@ -21,6 +24,13 @@ const NO_TIME_ALERTS: TimeAlertConfig = {
     beforeFcMin: null,
     beforeDropMin: null,
     afterDropMin: null,
+};
+
+const TIME_ALERTS: Record<TimeAlertKind, { key: string; min: keyof TimeAlertConfig }> = {
+    'after-charge': { key: 'activeRoast.alerts.afterCharge', min: 'afterChargeMin' },
+    'before-fc': { key: 'activeRoast.alerts.beforeFc', min: 'beforeFcMin' },
+    'before-drop': { key: 'activeRoast.alerts.beforeDrop', min: 'beforeDropMin' },
+    'after-drop': { key: 'activeRoast.alerts.afterDrop', min: 'afterDropMin' },
 };
 
 type UseRoastAlertsParams = {
@@ -49,7 +59,7 @@ type UseRoastAlertsParams = {
  * (`roastStartMs + Drop timeSec`) and rings once during the wait, including while
  * the completion summary is open or closed. Next Charge, Drop cancel, and restart
  * (store reset) drop the timer. End without a Drop never starts one.
- * One beep per rising edge. Threshold and charge/FC/drop-before stay quiet after Drop.
+ * One beep per rising edge. Time alarms also show one toast; the screen shows the others while they hold. Threshold and charge/FC/drop-before stay quiet after Drop.
  */
 export const useRoastAlerts = ({
     enabled,
@@ -244,6 +254,11 @@ export const useRoastAlerts = ({
         if (afterDropDue && !next.includes('after-drop')) next.push('after-drop');
 
         const rising = next.filter((k) => !activeRef.current.includes(k));
+        for (const kind of rising) {
+            if (kind === 'ror-crash' || kind === 'bt-over' || kind === 'charge-temp') continue;
+            const { key, min } = TIME_ALERTS[kind];
+            useToastStore.getState().show(i18n.t(key, { minutes: timeAlerts[min] }), 'info');
+        }
         const changed =
             rising.length > 0 ||
             next.length !== activeRef.current.length ||

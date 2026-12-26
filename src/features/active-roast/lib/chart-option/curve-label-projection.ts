@@ -47,7 +47,6 @@ export const projectCurveLabels = (
     }).map((box, index) => ({ ...box, item: projected[index].item }));
 };
 
-/** Connect the immutable curve anchor to the nearest edge of the final text box. */
 export const curveLabelLeader = (box: CurveLabelBox) => {
     if (!box.showLeader || !box.text || box.bottom <= box.top) return null;
     const x = Math.max(box.left, Math.min(box.anchorX, box.right));

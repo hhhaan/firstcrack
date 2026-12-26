@@ -1,7 +1,6 @@
 import type { StoredRoastEvent } from '@shared/types/roast';
 import type { ExtraSensorReading, TemperatureProcessing } from '@shared/types/sidecar';
 
-/** Default rolling window (seconds) kept immediately before Charge. Captures without their own window use it. */
 export const BBP_MAX_SECONDS = 900;
 
 export interface BbpSample {

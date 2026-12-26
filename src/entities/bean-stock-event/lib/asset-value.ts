@@ -17,7 +17,6 @@ export type BeanAssetLine = {
 
 export type GreenInventoryAssetSummary = {
     lines: BeanAssetLine[];
-    /** beanId → line for O(1) row lookup */
     byBeanId: Record<string, BeanAssetLine>;
     totalAssetValue: number;
     unevaluatedCount: number;

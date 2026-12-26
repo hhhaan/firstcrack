@@ -83,7 +83,6 @@ const controlData = (heatSet: ControlData['heatSet']): ControlData => ({
     heatSet,
 });
 
-/** The chart reads display settings itself. Each test starts from the defaults. */
 const defaultSettings = getRoastSettings();
 
 afterEach(() => {
@@ -1708,7 +1707,7 @@ describe('RoastTempChart interactions', () => {
             ).toBeCloseTo(roastPdfLayout.plotGap + roastPdfLayout.axisSpace);
             expect(
                 printOption.series.find((series: { name: string }) => series.name === 'BT Actual').lineStyle.color,
-            ).toBe('#315dbe');
+            ).toBe('#1677ff');
             expect(document.documentElement.style.getPropertyValue('--color-sensor-bt')).toBe('#ffffff');
             expect(chart.setOption.mock.lastCall?.[0]).toBe(screenOption);
             expect(chart.dispose).not.toHaveBeenCalled();

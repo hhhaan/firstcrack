@@ -26,7 +26,7 @@ fn native_ipc_allows_workbook_decode_only_from_main() {
         .invoke_handler(tauri::generate_handler![decode_cropster_workbook])
         .build(tauri::generate_context!())
         .unwrap();
-    for label in ["main", "roast-monitor"] {
+    for label in ["main", "other"] {
         let window = tauri::WebviewWindowBuilder::new(&app, label, Default::default())
             .build()
             .unwrap();
@@ -61,7 +61,10 @@ fn native_ipc_allows_workbook_decode_only_from_main() {
                     assert_eq!(book["sheets"][0]["rows"][1][0], "PR-SYNTHETIC");
                 }
             } else {
-                assert!(response.is_err(), "monitor must not decode arbitrary files");
+                assert!(
+                    response.is_err(),
+                    "other windows must not decode arbitrary files"
+                );
             }
         }
     }

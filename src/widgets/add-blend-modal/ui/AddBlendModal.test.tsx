@@ -24,6 +24,8 @@ vi.mock('@entities/bean', () => ({
     }),
 }));
 
+vi.mock('@entities/bean-stock-event', () => ({ useBeanStockSummaries: () => ({ data: {} }) }));
+
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: 'user-1' }),
 }));
@@ -73,11 +75,13 @@ const deferred = () => {
     return { promise, resolve, reject };
 };
 
+const onSaved = vi.fn();
+
 const mount = (onClose: () => void) => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
-    act(() => root.render(createElement(AddBlendModal, { open: true, onClose, editing: null })));
+    act(() => root.render(createElement(AddBlendModal, { onClose, onSaved, editing: null })));
     const instance = {
         unmount: () => {
             act(() => root.unmount());
@@ -95,6 +99,7 @@ afterEach(() => {
 beforeEach(() => {
     blendMutations.create.mockReset();
     blendMutations.update.mockReset();
+    onSaved.mockReset();
 });
 
 const setNativeValue = (el: HTMLInputElement, value: string) => {
@@ -104,25 +109,22 @@ const setNativeValue = (el: HTMLInputElement, value: string) => {
     el.dispatchEvent(new Event('change', { bubbles: true }));
 };
 
-const chooseMenu = async (value: string) => {
-    Element.prototype.scrollIntoView = () => {};
-    const trigger = document.querySelector('[role="combobox"]');
+const beanFields = () => [...document.querySelectorAll<HTMLInputElement>('[data-field="bean"]')];
+const options = () => [...document.querySelectorAll('[role="option"]')].map((o) => o.getAttribute('data-value'));
+
+const pickBean = async (index: number, value: string) => {
+    await act(async () => beanFields()[index].focus());
     await act(async () => {
-        trigger?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        document
+            .querySelector(`[role="option"][data-value="${value}"]`)
+            ?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
     });
-    const option = document.querySelector(`[role="option"][data-value="${value}"]`);
-    await act(async () => {
-        option?.dispatchEvent(
-            new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1, pointerType: 'mouse' }),
-        );
-        option?.dispatchEvent(
-            new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 1, pointerType: 'mouse' }),
-        );
-    });
+    // The next field takes focus one frame later.
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 };
 
 const addButton = () =>
-    [...document.querySelectorAll('button')].find((button) => button.textContent === 'beans.blend.modal.add') as
+    [...document.querySelectorAll('button')].find((button) => button.textContent === 'common.addAction') as
         | HTMLButtonElement
         | undefined;
 
@@ -131,7 +133,8 @@ const fillValid = async () => {
     await act(async () => {
         setNativeValue(name, 'House');
     });
-    await chooseMenu('bean-1');
+    await pickBean(0, 'bean-1');
+    await pickBean(1, 'bean-2');
 };
 
 describe('AddBlendModal submit lock', () => {
@@ -152,7 +155,10 @@ describe('AddBlendModal submit lock', () => {
         expect(blendMutations.create).toHaveBeenCalledTimes(1);
         expect(blendMutations.create).toHaveBeenCalledWith({
             fields: { name: 'House', description: null },
-            components: [{ bean_id: 'bean-1', ratio_pct: 100 }],
+            components: [
+                { bean_id: 'bean-1', ratio_pct: 50 },
+                { bean_id: 'bean-2', ratio_pct: 50 },
+            ],
         });
         expect(addButton()?.disabled).toBe(true);
         expect(onClose).not.toHaveBeenCalled();
@@ -161,6 +167,7 @@ describe('AddBlendModal submit lock', () => {
             first.resolve({ id: 'blend-1' });
         });
         expect(onClose).toHaveBeenCalledTimes(1);
+        expect(onSaved).toHaveBeenCalledExactlyOnceWith('blend-1');
     });
 
     it('keeps the modal open on failure and creates one blend on retry', async () => {
@@ -196,22 +203,25 @@ describe('AddBlendModal submit lock', () => {
 });
 
 describe('AddBlendModal bean choices', () => {
-    it('hides a bean already chosen in another row', async () => {
+    it('hides a bean already chosen in another row and moves on to the ratio', async () => {
         mount(vi.fn());
-        await fillValid();
-        const addRow = [...document.querySelectorAll('button')].find(
-            (b) => b.textContent === 'beans.blend.modal.addComponent',
+        await pickBean(0, 'bean-1');
+        expect(document.activeElement?.getAttribute('data-field')).toBe('ratio');
+        await act(async () => beanFields()[1].focus());
+        expect(options()).toEqual(['bean-2']);
+    });
+
+    it('goes to the first row without a bean instead of saving', async () => {
+        mount(vi.fn());
+        await act(async () =>
+            setNativeValue(
+                document.querySelector('input[placeholder="beans.blend.modal.namePlaceholder"]') as HTMLInputElement,
+                'House',
+            ),
         );
-        await act(async () => {
-            addRow?.click();
-        });
-        Element.prototype.scrollIntoView = () => {};
-        const triggers = document.querySelectorAll('[role="combobox"]');
-        await act(async () => {
-            triggers[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        });
-        const values = [...document.querySelectorAll('[role="option"]')].map((o) => o.getAttribute('data-value'));
-        expect(values).toContain('bean-2');
-        expect(values).not.toContain('bean-1');
+        await pickBean(0, 'bean-1');
+        await act(async () => addButton()?.click());
+        expect(blendMutations.create).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(beanFields()[1]);
     });
 });

@@ -18,7 +18,6 @@ export const useDoorTargetStore = create<DoorTargetState>()((set) => ({
 
 export type DoorTargetSource = 'reference' | 'manual';
 
-/** Typed value for this reference, else the reference's recorded temperature, else nothing. */
 export const resolveDoorTarget = (
     override: DoorTargetOverride | null,
     referenceKey: string | null,

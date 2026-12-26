@@ -10,7 +10,6 @@ export type {
     TemperatureReading,
 } from '@shared/types/sidecar';
 
-/** Persisted machine config (app domain — not a sidecar DTO). */
 export interface Machine {
     id: string;
     name: string;
@@ -24,6 +23,8 @@ export interface Machine {
     loringModel?: string;
     capabilities: string[];
     createdAt: string;
+    /** Preset whose plan lock applies to a custom machine imported under that model's name. */
+    planRoasterKey?: string;
     importSource?: { product: 'Firescope' | 'Artisan' | 'Cropster'; sourceId: string | number };
 }
 

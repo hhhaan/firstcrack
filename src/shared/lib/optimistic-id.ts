@@ -4,6 +4,8 @@ export const OPTIMISTIC_ID_PREFIX = 'opt_';
 /** Stable Sentry / client guard code — intentional refusal, not a production defect. */
 export const OPTIMISTIC_ID_REFUSED_CODE = 'optimistic_id_refused';
 
+export const newOptimisticId = (): string => `${OPTIMISTIC_ID_PREFIX}${crypto.randomUUID()}`;
+
 export const isOptimisticId = (id: string | null | undefined): id is `opt_${string}` =>
     typeof id === 'string' && id.startsWith(OPTIMISTIC_ID_PREFIX);
 

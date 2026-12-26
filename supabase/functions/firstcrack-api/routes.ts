@@ -90,7 +90,6 @@ function isTimestamp(value: string): boolean {
 
 const dayNumber = (value: string) => Date.parse(`${value}T00:00:00Z`) / 86_400_000;
 
-/** Single-valued query params; repeated or unknown names are rejected. */
 function readParams(query: URLSearchParams, allowed: readonly string[]): Map<string, string> | { message: string } {
     const params = new Map<string, string>();
     for (const [name, value] of query) {
@@ -155,7 +154,6 @@ function plansRoute(query: URLSearchParams): RouteResult {
     return { kind: 'plans', from, to };
 }
 
-/** Resolve a `/v1/...` path and its query to a route, or the error the caller gets. */
 export function resolveRoute(path: string, query: URLSearchParams): RouteResult {
     const parts = path.split('/').slice(1);
     if (parts[0] !== 'v1') return { error: 'not_found' };

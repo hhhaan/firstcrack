@@ -1,5 +1,5 @@
 import type { Machine, SidecarStatus, TemperatureReading } from '@entities/machine';
-import { isSameSidecarStatus, roasterLock, roasterLockMessageKey } from '@entities/machine';
+import { isSameSidecarStatus, machineLock, roasterLockMessageKey } from '@entities/machine';
 import * as Sentry from '@sentry/react';
 import { isOpaqueNetworkError } from '@shared/lib/errorMessage';
 import { emitExplicitMachineDisconnect } from '@shared/lib/explicitMachineDisconnect';
@@ -37,7 +37,6 @@ type Params = {
     isActive: boolean;
     modalOpen: boolean;
     machines: Machine[];
-    /** Called when sidecar reports a connected roaster so the page can auto-select it. */
     onConnectedMachineId?: (id: string) => void;
 };
 
@@ -161,7 +160,7 @@ export const useMachineSidecarConnection = ({
 
     const handleConnect = useCallback(
         async (machine: Machine): Promise<SidecarStatus | null> => {
-            const lock = roasterLock(machine.roasterKey, accountPlan);
+            const lock = machineLock(machine, accountPlan);
             if (lock) {
                 const denied: SidecarStatus = {
                     connected: false,

@@ -23,10 +23,8 @@ const panelTitleCls = 'm-0 mb-2 text-[13px] font-semibold text-primary';
 type HistorySessionDetailProps = {
     session: RoastSessionWithRelations;
     onBack: () => void;
-    /** Where back goes. Defaults to the history list title. */
     backLabel?: string;
     onSaveAsProfile: (id: string) => void;
-    /** This session is the profile's current reference curve. */
     isCurrentReference?: boolean;
     onSetReference?: () => void;
 };

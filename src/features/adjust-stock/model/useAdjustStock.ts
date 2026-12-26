@@ -3,11 +3,11 @@ import { productStockEventApi, productStockKeys } from '@entities/product-stock-
 import { roastedStockEventApi, roastedStockKeys } from '@entities/roasted-stock-event';
 import { createPayloadOpIdSlot } from '@shared/lib/payload-op-id';
 import { orderKeys } from '@shared/lib/query-keys';
-import type { AdjustStockSign, AdjustStockType } from '@shared/ui/AdjustStockFields';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { buildProductAdjustEvent } from '../lib/buildProductAdjustEvent';
 import { buildRoastedAdjustEvent } from '../lib/buildRoastedAdjustEvent';
+import type { AdjustStockSign, AdjustStockType } from '../lib/signedDelta';
 
 type SharedFields = {
     type: AdjustStockType;

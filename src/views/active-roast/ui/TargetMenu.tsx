@@ -10,7 +10,6 @@ const checkedCls = 'font-medium text-primary';
 const linkCls =
     'cursor-pointer border-none bg-transparent p-0 text-[13px] tracking-[0.14px] text-muted underline decoration-border underline-offset-[3px]';
 
-/** The newest saved batch on this machine, offered as the reference. */
 export type PreviousBatchMenu = {
     name: string;
     selected: boolean;

@@ -16,7 +16,6 @@ export const bbpDisplayTime = (storedSec: number, origin: number) => storedSec -
 
 export const bbpStoredTime = (displaySec: number, origin: number) => displaySec + origin;
 
-/** Live chart times start at the left of the kept window. */
 export const bbpEventsForDisplay = (events: readonly LogEntry[], origin: number): LogEntry[] =>
     events.flatMap((entry) => {
         if (entry.timeSec == null || !Number.isFinite(entry.timeSec)) return [];

@@ -47,7 +47,6 @@ afterEach(() => {
     });
 });
 
-/** Render the real hook and expose its return value + a way to push new props. */
 const renderAutoDetection = (initial: Props) => {
     const root = createRoot(document.createElement('div'));
     roots.push(root);
@@ -84,7 +83,6 @@ const renderAutoDetection = (initial: Props) => {
     };
 };
 
-/** Advance the roast one poll tick: new BT (and optionally elapsed) then re-render. */
 const tick = (h: { render: (p: Props) => void }, props: Props, bt: number, elapsed?: number) => {
     void act(() => {
         useRoastingStore.setState({
@@ -150,7 +148,6 @@ describe('useAutoDetection — fallback TP is provisional', () => {
         expect(h.result.confirmedTP?.temp).not.toBe(180);
         expect(onTurningPoint).toHaveBeenCalledTimes(1);
 
-        // 폴링이 골짜기를 지나 상승 구간까지 진행 → 실감지가 폴백을 교체하고 한 번 더 발화
         props = { ...props, livePoints: lateTpPoints(140) };
         tick(h, props, 108, 140);
         expect(h.result.confirmedTP?.fallback).toBeFalsy();
@@ -254,7 +251,7 @@ describe('useAutoDetection — Yellow gating (no FC auto)', () => {
         const props: Props = { livePoints: points, markEvent };
         const h = renderAutoDetection(props);
 
-        tick(h, props, 42, 130); // elapsed past the fallback threshold, real TP available
+        tick(h, props, 42, 130);
         expect(h.result.confirmedTP?.fallback).toBeFalsy();
         expect(h.result.confirmedTP?.timeSec).toBeGreaterThan(40);
         expect(h.result.confirmedTP?.timeSec).toBeLessThan(80);
@@ -607,7 +604,6 @@ describe('useAutoDetection — raw BT slope breaks (#448)', () => {
             [59, 175],
         ])
             sample(t, bt);
-        // Falling after the minute, then a 2°C wobble: still held.
         for (const [t, bt] of [
             [60, 170],
             [61, 160],
@@ -676,7 +672,6 @@ describe('useAutoDetection — raw BT slope breaks (#448)', () => {
         act(() => disconnected.result.resetAutoDetection());
         chargeDip(40, 200);
         expect(disconnected.onAutoCharge).not.toHaveBeenCalled();
-        // Held, not off: a real recovery arms it again.
         for (const [t, bt] of [
             [110, 150],
             [111, 150],

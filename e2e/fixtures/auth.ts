@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { authStorageKey, E2E_PROJECT_REF, E2E_USER } from './constants';
 
-/** Seed supabase-js persistSession so auth store sees a logged-in user. */
 export async function seedAuthSession(page: Page, projectRef = E2E_PROJECT_REF) {
     const session = {
         access_token: 'e2e-access-token',

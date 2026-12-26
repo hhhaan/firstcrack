@@ -27,7 +27,6 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 _log = logging.getLogger("modbus-sim")
 
 
-# ── 로스팅 프로파일 ────────────────────────────────────────
 def _build_profile() -> dict[str, list[float]]:
     times: list[float] = []
     bts: list[float] = []
@@ -93,7 +92,6 @@ def _float_to_regs_le(value: float) -> tuple[int, int]:
     return low, high
 
 
-# ── MODBUS 핸들러 ─────────────────────────────────────────
 _MODBUS_FUNCTIONS: dict[int, str] = {
     1: "Read Coils",
     2: "Read Discrete Inputs",
@@ -107,11 +105,11 @@ def _handle_request(data: bytes) -> bytes | None:
     if len(data) < 8:
         return None
 
-    tid = data[0:2]          # Transaction ID
+    tid = data[0:2]
     pid = data[2:4]          # Protocol ID (=0)
-    # length = data[4:6]     # 남은 바이트 수
-    unit_id = data[6]        # Unit ID (slave address)
-    func = data[7]           # Function code
+    # data[4:6]는 남은 바이트 수
+    unit_id = data[6]
+    func = data[7]
 
     if func not in (3, 4):   # Read Holding/Input Registers만 처리
         _log.warning(f"미지원 function code: {func}")
@@ -125,11 +123,10 @@ def _handle_request(data: bytes) -> bytes | None:
 
     bt, et = _get_temps()
     registers: dict[int, tuple[int, int]] = {
-        0: _float_to_regs_le(bt),   # BT: register 0-1
-        4: _float_to_regs_le(et),   # ET: register 4-5
+        0: _float_to_regs_le(bt),
+        4: _float_to_regs_le(et),
     }
 
-    # 요청된 레지스터 범위에 대한 응답 데이터 조립
     resp_data = bytearray()
     for i in range(start_reg, start_reg + reg_count):
         if i in registers:
@@ -145,7 +142,6 @@ def _handle_request(data: bytes) -> bytes | None:
     return tid + pid + struct.pack(">H", length) + bytes([unit_id, func, byte_count]) + resp_data
 
 
-# ── TCP 서버 ───────────────────────────────────────────────
 def _handle_client(conn: socket.socket) -> None:
     """클라이언트 연결 처리."""
     with conn:

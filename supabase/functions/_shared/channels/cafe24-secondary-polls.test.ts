@@ -36,7 +36,6 @@ function makeOrder(id: string, over: RawOrder = {}): RawOrder {
     };
 }
 
-/** Routes GET /orders by date_type; records every /orders query for assertions. */
 function stubOrdersFetch(pages: Record<string, RawOrder[][]>): URLSearchParams[] {
     const seen: URLSearchParams[] = [];
     vi.stubGlobal('fetch', async (input: URL | string) => {

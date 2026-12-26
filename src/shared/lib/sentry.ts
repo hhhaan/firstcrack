@@ -27,7 +27,6 @@ import { OPTIMISTIC_ID_REFUSED_CODE } from './optimistic-id';
 const SENTRY_DSN = 'https://6f481b2630095f691ca8bc2464ef5a46@o4512570121191424.ingest.us.sentry.io/4512570137182208';
 
 const smoke = import.meta.env.VITE_SENTRY_SMOKE;
-/** PROD는 자동, DEV는 스모크 opt-in. 커스텀 React 핸들러 설치 여부도 이 값에 따른다. */
 export const isSentryEnabled = import.meta.env.PROD || smoke === 'true' || smoke === '1';
 
 const REDACTED = '[redacted]';
@@ -87,7 +86,6 @@ export const isClientRefusal = (error: unknown): boolean => {
     return true;
 };
 
-/** Query retry: skip deterministic client/PostgREST failures; still retry transport and 5xx. */
 export const retryUnlessClientRefusal = (failureCount: number, error: unknown): boolean =>
     !isClientRefusal(error) && failureCount < 2;
 
@@ -224,7 +222,6 @@ const QUERY_KEY_ROOT_TAGS: Record<string, { rpc?: string; table?: string }> = {
     'bean-purchase-costs': { table: 'bean_stock_events' },
 };
 
-/** Fallback when a query has no meta — infer rpc/table from the first queryKey segment. */
 export const tagsFromQueryKey = (queryKey: readonly unknown[]): Record<string, string> => {
     const root = typeof queryKey[0] === 'string' ? queryKey[0] : undefined;
     const mapping = root ? QUERY_KEY_ROOT_TAGS[root] : undefined;
@@ -246,9 +243,56 @@ const supabaseFingerprint = (code: string, tags: Record<string, string>): string
     tags.rpc ?? tags.table ?? tags.feature ?? 'unknown',
 ];
 
+/** Same fingerprint at most once per window; Sentry bills per event (#1314). Matches the sidecar window. */
+export const DUPLICATE_WINDOW_MS = 10 * 60_000;
+const DUPLICATE_MAX_KEYS = 512;
+const duplicateWindow = new Map<string, { sentAt: number; suppressed: number }>();
+
+/** @internal vitest — module-level window must not leak across cases */
+export const resetDuplicateWindowForTests = () => duplicateWindow.clear();
+
+const withoutDigits = (value: string | undefined) => (value ?? '').replace(/\d+/g, '#').slice(0, 200);
+
+const duplicateKey = (event: Sentry.ErrorEvent): string => {
+    if (event.fingerprint?.length && !(event.fingerprint.length === 1 && event.fingerprint[0] === '{{ default }}')) {
+        return ['fingerprint', ...event.fingerprint].join('\u001f');
+    }
+    const values = event.exception?.values ?? [];
+    const exception = values[values.length - 1];
+    if (exception) return ['exception', exception.type ?? '', withoutDigits(exception.value)].join('\u001f');
+    return ['message', withoutDigits(event.message)].join('\u001f');
+};
+
+/** Returns the count suppressed since the last send, or null to drop this event. */
+const admitDuplicate = (key: string): number | null => {
+    // Monotonic: a wall clock moved backward must not stretch the window.
+    const now = performance.now();
+    const entry = duplicateWindow.get(key);
+    if (entry && now - entry.sentAt < DUPLICATE_WINDOW_MS) {
+        entry.suppressed += 1;
+        return null;
+    }
+    duplicateWindow.delete(key);
+    duplicateWindow.set(key, { sentAt: now, suppressed: 0 });
+    if (duplicateWindow.size > DUPLICATE_MAX_KEYS) {
+        const oldest = duplicateWindow.keys().next().value;
+        if (oldest !== undefined) duplicateWindow.delete(oldest);
+    }
+    return entry?.suppressed ?? 0;
+};
+
 const beforeSend = (event: Sentry.ErrorEvent, hint: Sentry.EventHint): Sentry.ErrorEvent | null => {
     if (!isActionableError(hint.originalException ?? event.exception?.values?.[0]?.value ?? event.message)) {
         return null;
+    }
+    const suppressed = admitDuplicate(duplicateKey(event));
+    if (suppressed === null) return null;
+    if (suppressed > 0) {
+        event.extra = {
+            ...event.extra,
+            duplicates_suppressed: suppressed,
+            duplicate_window_s: DUPLICATE_WINDOW_MS / 1000,
+        };
     }
     if (event.message) event.message = scrubText(event.message);
     for (const exception of event.exception?.values ?? []) {
@@ -297,7 +341,6 @@ export const reactRootOptions = (onHandled?: (error: unknown) => void) => {
     };
 };
 
-/** Sidecar HTTP failures already reported with a fixed message — skip duplicate capture. */
 export const isSidecarSentryReported = (error: unknown): boolean =>
     Boolean(error && typeof error === 'object' && (error as { sentryReported?: unknown }).sentryReported === true);
 
@@ -311,7 +354,6 @@ export const shouldSkipSidecarLoggerCapture = (error: unknown): boolean => {
     return false;
 };
 
-/** 조치 가능한 오류만 Sentry로 보낸다. SDK 미초기화(DEV 기본)면 no-op. */
 export const captureActionable = (error: unknown, context?: CaptureActionableOptions | Record<string, unknown>) => {
     if (isSidecarSentryReported(error)) return;
     const normalized = normalizeSupabaseError(error);

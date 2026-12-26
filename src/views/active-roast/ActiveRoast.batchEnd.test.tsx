@@ -127,7 +127,6 @@ const realSaveFlow = saveFlowModule.useRoastSaveFlow;
 
 type AutoDetectionParams = Parameters<typeof realAutoDetection>[0];
 
-/** Order of the cross-hook calls the batch end makes. */
 const order: string[] = [];
 // Stable wrapper identity per original function, so effects keyed on these do not re-run.
 const wrappers = new WeakMap<object, unknown>();
@@ -317,7 +316,6 @@ describe('ActiveRoast batch end transitions', () => {
         expect(order).toEqual(['hold-drop', 'release-drop', 'disable-drop', 'reset', 'disable-drop', 'hold-charge']);
         expect(dropMark()).toMatchObject({ timeSec: 600, tempC: 205 });
 
-        // A later temperature-based detection does not move the command's Drop mark.
         order.length = 0;
         act(() => lastDetectionParams?.onAutoDrop({ timeSec: 640, bt: 190 }));
         expect(dropMark()).toMatchObject({ timeSec: 600, tempC: 205 });

@@ -1,6 +1,6 @@
 import { useActiveWorkspace } from '@entities/organization';
 import { type RoastedStockSummary, roastedStockEventApi, roastedStockKeys } from '@entities/roasted-stock-event';
-import { createActionOpIdSession } from '@shared/lib/action-op-id';
+import { createPayloadOpIdSlot } from '@shared/lib/payload-op-id';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { type BuildBlendingEventsParams, buildBlendingEvents } from '../lib/buildBlendingEvents';
@@ -10,8 +10,9 @@ export type BlendRoastedParams = Omit<BuildBlendingEventsParams, 'userId' | 'opI
 export const useBlendRoasted = () => {
     const qc = useQueryClient();
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
-    // H5: retry reuses opId so blend partial unique indexes no-op on double submit
-    const opSession = useRef(createActionOpIdSession());
+    // H5: a retry of the same blend reuses its opId so the partial unique no-ops it; a changed blend
+    // gets a new id so the server does not silently drop it.
+    const opIds = useRef(createPayloadOpIdSlot());
 
     const mutation = useMutation({
         meta: { feature: 'inventory', rpc: 'insert_roasted_stock_events_batch' },
@@ -20,10 +21,10 @@ export const useBlendRoasted = () => {
             const events = buildBlendingEvents({
                 ...p,
                 userId: workspaceOwnerId,
-                opId: opSession.current.getOrCreate(),
+                opId: opIds.current.idFor(JSON.stringify([workspaceOwnerId, p])),
             });
             await roastedStockEventApi.insertBatch(events);
-            opSession.current.markSucceeded();
+            opIds.current.clear();
             return workspaceOwnerId;
         },
         onMutate: async (p) => {

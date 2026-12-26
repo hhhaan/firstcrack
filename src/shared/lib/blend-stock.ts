@@ -32,7 +32,6 @@ type BlendStockSource = {
 
 type StockSummaryLike = { effectiveGrams?: number };
 
-/** Max green charge (g) roastable for a blend given per-component effective stock and ratios. */
 export const blendMaxRoastableGrams = (components: BlendRoastableInput[]): BlendRoastableResult => {
     if (!components.length) {
         return EMPTY_BLEND_ROASTABLE;

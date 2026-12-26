@@ -50,7 +50,6 @@ describe('command recording', () => {
         if (!api) throw new Error('Missing recorder');
         return api;
     };
-    /** A charged batch dropped and still undoable: the Drop wait. */
     const dropWait = () => {
         const state = useRoastingStore.getState();
         state.prepareWorkspace('owner');

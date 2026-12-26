@@ -38,7 +38,6 @@ type InsertQuery = PromiseLike<{ error: PostgrestLikeError | null }> & {
     };
 };
 
-/** Minimal `order_sync_runs` writer — real Supabase client or a test mock. */
 export type RunLockClient = {
     from: (table: string) => {
         insert: (values: Record<string, unknown>) => InsertQuery;
@@ -79,7 +78,6 @@ export type AcquireRunLockResult =
     | { ok: false; conflict: true }
     | { ok: false; conflict: false; error: string };
 
-/** Insert the running row, or record a skipped run when the connection is locked. */
 export async function acquireRunLock(
     admin: RunLockClient,
     args: { connectionId: string; userId: string; trigger: 'cron' | 'manual' | 'dispatch' },

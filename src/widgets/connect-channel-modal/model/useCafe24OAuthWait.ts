@@ -26,7 +26,6 @@ export const hasFreshCafe24Connection = (
 };
 
 interface UseCafe24OAuthWaitParams {
-    /** Modal is open on the Cafe24 platform. */
     enabled: boolean;
     mallId: string;
     channels: SalesChannelConnection[];
@@ -79,7 +78,6 @@ export const useCafe24OAuthWait = ({
         return () => window.clearTimeout(id);
     }, [enabled, waiting]);
 
-    // Poll.
     useEffect(() => {
         if (!enabled || !waiting) return;
         const id = window.setInterval(() => refetchChannels(), POLL_INTERVAL_MS);

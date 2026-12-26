@@ -95,7 +95,6 @@ const chartAxisSettings = (settings: ChartAxisInput) => ({
 
 type ScreenParams = Omit<ChartOptionParams, 'colors' | 'print'>;
 
-/** The display settings the chart draws from, named as the option builder names them. */
 const chartSettingParams = (settings: RoastSettings) =>
     ({
         axisSettings: chartAxisSettings(settings),
@@ -142,11 +141,8 @@ export interface RoastTempChartProps {
     height: number;
     /** Defaults to 300; profile previews pass the chart height so narrow layouts are not clamped. */
     layoutMinHeight?: number;
-    /** Optional chart-local label scale; omitted follows the roast font setting. */
     fontScale?: number;
-    /** Single-grid space under the plot. Omitted keeps the live-chart bottom. */
     gridBottom?: number;
-    /** Gap between the temperature plot and the machine (control) band, % of chart height. Omitted keeps the live gap. */
     controlGapPct?: number;
     onCursorIdx?: (idx: number | null) => void;
     onEventMarkerDrag?: (logId: string, newTimeSec: number) => void;
@@ -155,14 +151,11 @@ export interface RoastTempChartProps {
     /** Saved curve. Drag stays put. Right-click labels and the roast log edit the record. */
     savedReview?: boolean;
     onAddNote?: (body: string, timeSec: number, controls?: RoastNoteControls) => void;
-    /** Right-click manual and custom controls during a roast or BBP. */
     recordManualControls?: boolean;
     /** BBP: restrict builtin fields to the machine's registered channels. Custom rows remain available. */
     noteControlIds?: readonly ManualControlId[];
-    /** Machine whose name, unit, and range apply to those fields. */
     machineId?: string | null;
     onAddEvent?: (event: string, timeSec: number) => void;
-    /** Saved curve: a right-click label that already exists moves to the clicked time. */
     onMoveEvent?: (event: string, timeSec: number) => void;
     showTargetCurve?: boolean;
     showTargetDeltaLabel?: boolean;
@@ -178,7 +171,6 @@ export interface RoastTempChartProps {
     /** History retains its sample-fitted PDF range independently of the screen settings. */
     printTempBounds?: { tempMinC: number; tempMaxC: number };
     phaseSegments?: PhaseSegment[];
-    /** Display settings fill these unless a screen needs its own value (live BBP band and FC band). */
     showFcBand?: boolean;
     tempMinC?: number;
     tempMaxC?: number;
@@ -324,7 +316,6 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, RoastTempChartPro
         targetEt,
         targetRor,
         targetEtRor,
-        // A screen may fix these itself (live BBP band and FC band); otherwise the display settings apply.
         showFcBand: showFcBandOverride ?? settingParams.showFcBand,
         tempMinC: tempMinCOverride ?? settingParams.tempMinC,
         tempMaxC: tempMaxCOverride ?? settingParams.tempMaxC,
@@ -999,7 +990,7 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, RoastTempChartPro
                                 autoFocus
                                 placeholder={t('activeRoast.noteEntry.commentPlaceholder')}
                                 onChange={(event) => setNoteValues({ ...noteValues, note: event.target.value })}
-                                className="min-w-0 w-full resize-none rounded border border-(--color-border) bg-transparent px-2 py-1 text-xs text-(--color-text-primary) outline-none placeholder:text-muted/40 focus-visible:border-secondary"
+                                className="min-w-0 w-full resize-none rounded border border-(--color-border) bg-transparent px-2 py-1 text-xs text-(--color-text-primary) outline-none placeholder:text-muted/40 focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring"
                             />
                         </label>
                     )}
@@ -1072,7 +1063,7 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, RoastTempChartPro
                                 const next = clampMarkerTime(editForm.event, current + delta, currentTimeSec, axisMax);
                                 setEditForm({ ...editForm, time: formatElapsed(next) });
                             }}
-                            className="min-w-0 flex-1 rounded border border-(--color-border) bg-transparent px-2 py-1 font-inconsolata text-[14px] text-(--color-text-primary) outline-none focus-visible:border-secondary"
+                            className="min-w-0 flex-1 rounded border border-(--color-border) bg-transparent px-2 py-1 font-inconsolata text-[14px] text-(--color-text-primary) outline-none focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring"
                         />
                     </label>
                     {editForm.heat != null && (
@@ -1099,7 +1090,7 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, RoastTempChartPro
                                     }
                                     setEditForm({ ...editForm, heat: next });
                                 }}
-                                className="min-w-0 flex-1 rounded border border-(--color-border) bg-transparent px-2 py-1 font-inconsolata text-[14px] text-(--color-text-primary) outline-none focus-visible:border-secondary"
+                                className="min-w-0 flex-1 rounded border border-(--color-border) bg-transparent px-2 py-1 font-inconsolata text-[14px] text-(--color-text-primary) outline-none focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring"
                             />
                             {editForm.heatSuffix && (
                                 <span className="font-inconsolata text-[14px] text-(--color-text-primary)">

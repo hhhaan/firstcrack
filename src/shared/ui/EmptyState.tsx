@@ -5,11 +5,9 @@ type EmptyStateProps = {
     icon: ReactNode;
     message: ReactNode;
     action?: ReactNode;
-    /** Bordered card for list pages. Off: plain, inside an existing surface. */
     framed?: boolean;
 };
 
-/** Nothing-here-yet block: icon in a circle, one line, optional action. */
 export const EmptyState = ({ icon, message, action, framed = true }: EmptyStateProps) => (
     <div
         className={cn(

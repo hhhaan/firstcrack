@@ -19,7 +19,6 @@ type Kind = 'event' | 'heat' | 'note';
 type Filter = 'all' | Kind;
 type TimelineRow = { key: string; t: number; kind: Kind; order: number; time: string; label: string; detail: string };
 
-/** Same second: the mark first, then the heat step, then the note. */
 const kindRank: Record<Kind, number> = { event: 0, heat: 1, note: 2 };
 
 const kindDot: Record<Kind, string> = {
@@ -44,7 +43,6 @@ export const RecordSections = ({
     onHoverTime,
 }: {
     session: RoastSessionWithRelations;
-    /** The hovered row's time, or null when the pointer leaves the table. */
     onHoverTime?: (timeSec: number | null) => void;
 }) => {
     const { t } = useTranslation();
@@ -114,7 +112,6 @@ export const RecordSections = ({
     const canEditEvents = record.canWrite && !record.isPending && marks.length > 0 && !curve.isLoading;
     const canEditHeat = record.canWrite && !record.isPending && !curve.isLoading;
     const canOpen: Record<Kind, boolean> = { event: canEditEvents, heat: canEditHeat, note: record.canWrite };
-    /** A mark or heat row opens its editor; a note row jumps to the notes panel. */
     const openRow = (kind: Kind) => {
         if (!canOpen[kind]) return;
         if (kind === 'note') document.querySelector<HTMLInputElement>('[data-testid="history-note-add"]')?.focus();
@@ -134,7 +131,6 @@ export const RecordSections = ({
                     onValueChange={(value) => value && setFilter(value)}
                     options={[
                         { value: 'all' as const, label: `${t('history.timeline.all')} ${rows.length}` },
-                        // A kind with no rows has nothing to filter to.
                         ...(['event', 'heat', 'note'] as const)
                             .filter((kind) => count(kind) > 0)
                             .map((kind) => ({ value: kind, label: `${kindLabel[kind]} ${count(kind)}` })),
@@ -175,7 +171,6 @@ export const RecordSections = ({
                 </div>
             </div>
             <div className="max-h-80 min-h-0 overflow-y-auto rounded-xl border border-border-subtle @min-[1100px]:max-h-none">
-                {/* Time, then what happened with its value beside it: no wide gap between a mark and its temperature. */}
                 <table className="w-full table-fixed border-collapse text-[13px]">
                     <colgroup>
                         <col className="w-16" />

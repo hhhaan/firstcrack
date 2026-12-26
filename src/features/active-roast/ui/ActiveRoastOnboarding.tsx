@@ -40,13 +40,6 @@ function readTargetRect(selector: string): TargetRect | null {
     return { x: r.x, y: r.y, width: r.width, height: r.height };
 }
 
-/**
- * Active Roast multi-step onboarding.
- * - Primary advances steps; last step ends session dismiss
- * - Esc / dim → hide for this app session
- * - Don't show again → persist forever
- * - F on fullscreen step → session dismiss (same as using the shortcut)
- */
 export const ActiveRoastOnboarding = ({ isActive }: { isActive: boolean }) => {
     const { t } = useTranslation();
     const tourSeen = useActiveRoastOnboardingStore((s) => s.fullscreenHintSeen);

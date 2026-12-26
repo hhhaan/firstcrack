@@ -12,7 +12,6 @@ import { noteControlFields, virtualFromUnknown } from './manual-controls';
 const formatStoredEventTemp = (tempC: number | null | undefined, unit: TemperatureUnit): string =>
     tempC != null && Number.isFinite(tempC) ? `${Math.round(toDisplayTemp(tempC, unit))}${tempUnitLabel(unit)}` : '—';
 
-/** LogEntry[] → DB jsonb payload (skips ephemeral "Now" rows). */
 export const serializeRoastEvents = (logEntries: LogEntry[]): StoredRoastEvent[] =>
     logEntries
         .filter((e) => !e.current && e.event !== 'Now')
@@ -45,7 +44,6 @@ const optionalJsonString = (v: unknown): string | null | undefined => {
     return undefined;
 };
 
-/** Coerce DB/json into StoredRoastEvent[] — corrupt → []. */
 export const parseStoredRoastEvents = (raw: unknown): StoredRoastEvent[] => {
     if (!Array.isArray(raw)) return [];
     const out: StoredRoastEvent[] = [];
@@ -96,7 +94,6 @@ export type HistoryEventMarker = RoastNoteControls & {
     note?: string;
 };
 
-/** Stored events → read-only log rows for profile/history UI. */
 export const storedEventsToLogEntries = (
     events: StoredRoastEvent[],
     unit: TemperatureUnit,
@@ -150,7 +147,6 @@ export const storedEventsToMarkers = (
 
 const NOTE_CONTROL_KEYS = ['gas', 'airflow', 'drum'] as const;
 
-/** Saved note row behind a chart label. Time, comment, and the manual values can change. */
 export const patchStoredNoteEvent = (
     raw: unknown,
     logId: string,

@@ -1,6 +1,5 @@
 import { parseShortcut } from '@shared/lib/shortcut-key';
 
-/** Gap that separates one press from a second press of the same chord. */
 export const DOUBLE_PRESS_MS = 400;
 
 export type PressEdge = 'down' | 'up';

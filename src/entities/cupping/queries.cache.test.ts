@@ -114,7 +114,6 @@ describe('cupping invite/end cache sync', () => {
 
         syncEventEndedCache(qc, userId, eventId, endedAt);
 
-        // Simulate leaving detail and reading list + invite again
         const list = qc.getQueryData<CuppingEventSummary[]>(cuppingKeys.events(userId));
         const inviteAfter = qc.getQueryData(cuppingKeys.invite(eventId));
         const detail = qc.getQueryData<CuppingEvent>(cuppingKeys.event(eventId));
@@ -128,7 +127,6 @@ describe('cupping invite/end cache sync', () => {
     it('writeThroughInvitesFromEvents aligns invite keys with list (navigate-back consistency)', () => {
         const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         const invite = makeInvite();
-        // Stale invite cache left from before end
         qc.setQueryData(cuppingKeys.invite(eventId), invite);
         qc.setQueryData(cuppingKeys.invite('ev-open'), null);
 

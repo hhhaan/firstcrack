@@ -19,7 +19,6 @@ import { recurrenceRuleApi } from './recurrence-rule';
 
 type Result = { data: unknown; error: unknown };
 
-/** Supabase builder: chainable filter methods, awaitable (thenable) result. */
 function thenable(result: Result | Promise<Result>) {
     const q: Record<string, unknown> = {};
     for (const m of ['select', 'eq', 'gte', 'lte', 'not', 'is', 'in', 'order', 'range']) {
@@ -49,19 +48,14 @@ describe('listForDateRange one-off batches', () => {
             roast_sessions: [{ count: 2 }],
             roast_day_plans: { date: '2026-08-02' },
         };
-        from
-            // roast_day_plans
-            .mockReturnValueOnce(thenable({ data: [{ id: 'plan-1', date: '2026-08-02' }], error: null }))
-            // exception rows
+        from.mockReturnValueOnce(thenable({ data: [{ id: 'plan-1', date: '2026-08-02' }], error: null }))
             .mockReturnValueOnce(thenable({ data: [], error: null }))
-            // one-off batches
             .mockReturnValueOnce(thenable({ data: [oneOff], error: null }));
 
         const result = await listForDateRange('user-1', '2026-07-19', '2026-08-02');
 
         expect(result).toHaveLength(1);
         expect(result[0].scheduled_date).toBe('2026-08-02');
-        // The embedded count becomes progress; the embeds themselves do not leak into the row.
         expect(result[0].completed_sessions).toBe(2);
         expect(result[0]).not.toHaveProperty('roast_sessions');
         expect(result[0]).not.toHaveProperty('roast_day_plans');
@@ -89,7 +83,6 @@ describe('listForDateRange one-off batches', () => {
         });
 
         const pending = listForDateRange('user-1', '2026-07-19', '2026-08-02');
-        // Day plans, recurrence exceptions, one-off batches — all sent before any of them resolves.
         expect(tables).toEqual(['roast_day_plans', 'roast_plan_batches', 'roast_plan_batches']);
         resolveRules();
         resolvePlans({ data: [], error: null });

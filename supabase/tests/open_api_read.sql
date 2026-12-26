@@ -169,9 +169,6 @@ BEGIN
 END $$;
 SET session_replication_role = origin;
 
-------------------------------------------------------------------------------------------
--- Call limits (api_key_hit)
-------------------------------------------------------------------------------------------
 :as_gw
 DO $$
 DECLARE r jsonb;
@@ -225,9 +222,6 @@ DO $$ BEGIN
   ASSERT (SELECT last_used_at FROM private.api_keys WHERE name = 'ERP') = now(), 'last_used_at not refreshed';
 END $$;
 
-------------------------------------------------------------------------------------------
--- api_read
-------------------------------------------------------------------------------------------
 :as_gw
 \set key :knope
 \set op me
@@ -483,9 +477,6 @@ ROLLBACK TO SAVEPOINT c;
 ROLLBACK TO SAVEPOINT del;
 INSERT INTO t_res VALUES ('deleted_key', :'r');
 
-------------------------------------------------------------------------------------------
--- Assertions
-------------------------------------------------------------------------------------------
 :as_admin
 DO $$
 DECLARE

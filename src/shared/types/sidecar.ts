@@ -28,6 +28,10 @@ export interface RoasterDef {
     capabilities: string[];
     form_fields: RoasterFormField[];
     default_params: Record<string, unknown>;
+    /** Generated presets only. `doors`: door, cooling and stirrer commands. `cooling_bits`: cooling and stirrer only. */
+    door_control?: 'doors' | 'cooling_bits';
+    /** Generated presets only. The machine's `auto_status` bit marks Charge and Drop. */
+    auto_bit?: boolean;
 }
 
 export type RoastersResponse = Record<string, RoasterDef>;
@@ -166,6 +170,5 @@ export interface TemperatureReading {
     processing?: TemperatureProcessing;
     /** 직전 read 실패로 이전 값을 유지 중인지 (사이드카 fail-open) */
     stale?: boolean;
-    /** 백그라운드 자동 재연결 진행 중인지 */
     reconnecting?: boolean;
 }

@@ -1,5 +1,6 @@
 import { automaticBatchTitle, updateRoastSettings, useRoastSettings } from '@features/active-roast';
 import { cn } from '@shared/lib/cn';
+import { isCommitEnter } from '@shared/lib/ime';
 import {
     batchPrefixes,
     batchTitleDailyMode,
@@ -21,11 +22,9 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingsSection } from './SettingsSection';
 
-/** Profile and total are separate toggles stored as one mode; none on is 'none'. */
 const numberingMode = (profile: boolean, total: boolean): BatchTitleNumbering =>
     profile && total ? 'both' : profile ? 'profile' : total ? 'total' : 'none';
 
-/** Example numbers for the preview and each chip's sample part. */
 const SAMPLE_NUMBERS = {
     profile_batch_number: 46,
     total_batch_number: 245,
@@ -33,15 +32,14 @@ const SAMPLE_NUMBERS = {
     day_profile_batch_number: 3,
 };
 
-/** Label column + control, so every row lines up under the preview. */
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-    <div className="grid grid-cols-[6rem_1fr] items-center gap-4 px-4 py-3">
+const Row = ({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) => (
+    <div className="grid grid-cols-[6rem_1fr] items-center gap-x-4 gap-y-1.5 px-4 py-3">
         <span className="text-sm text-secondary">{label}</span>
         <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div>
+        {hint && <div className="col-start-2 min-w-0 text-xs text-muted">{hint}</div>}
     </div>
 );
 
-/** Toggles one number part in the title; the chip shows the part it adds, in title order. */
 const NumberChip = ({
     name,
     on,
@@ -63,7 +61,7 @@ const NumberChip = ({
         icon={on ? <Check size={14} /> : <Plus size={14} />}
         onClick={onToggle}
     >
-        <span className="font-mono">{sample}</span>
+        <span>{sample}</span>
         <span className="font-normal text-muted">{label}</span>
     </Button>
 );
@@ -86,7 +84,8 @@ const PrefixInput = ({
 }) => {
     const [draft, setDraft] = useState<string | null>(null);
     return (
-        <span className="flex items-center gap-2">
+        <span className="mr-2 flex items-center gap-2">
+            <span className="text-xs text-secondary">{label}</span>
             <input
                 name={setting}
                 type="text"
@@ -95,17 +94,16 @@ const PrefixInput = ({
                 placeholder={fallback}
                 aria-label={label}
                 aria-describedby="settings-batch-prefix-hint"
-                className={cn(inputSmCls, 'w-20 py-1 font-mono text-xs')}
+                className={cn(inputSmCls, 'w-20 py-1 text-xs')}
                 onChange={(event) => setDraft(event.currentTarget.value)}
                 onBlur={(event) => {
                     updateRoastSettings({ [setting]: normalize(event.currentTarget.value) });
                     setDraft(null);
                 }}
                 onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur();
+                    if (isCommitEnter(event)) event.currentTarget.blur();
                 }}
             />
-            <span className="text-xs text-secondary">{label}</span>
         </span>
     );
 };
@@ -139,9 +137,12 @@ export const BatchTitleSettings = () => {
                 description={t('activeRoast.batchTitleSettings.description')}
             />
             <SettingsSection.Body className="divide-y divide-border-subtle overflow-hidden p-0">
-                <div className="grid grid-cols-[6rem_1fr] items-baseline gap-4 bg-surface-elevated px-4 py-4">
+                <div className="grid grid-cols-[6rem_1fr] items-baseline gap-4 bg-surface-elevated px-4 py-3">
                     <span className={capsLabelCls}>{t('activeRoast.batchTitleSettings.preview')}</span>
-                    <span data-testid="batch-title-sample" className="min-w-0 truncate text-base text-primary">
+                    <span
+                        data-testid="batch-title-sample"
+                        className="min-w-0 truncate text-sm font-medium text-primary"
+                    >
                         {preview}
                     </span>
                 </div>
@@ -192,7 +193,14 @@ export const BatchTitleSettings = () => {
                     />
                 </Row>
                 {(profile || total || batchTitleDaily !== 'none') && (
-                    <Row label={t('activeRoast.batchTitleSettings.prefix')}>
+                    <Row
+                        label={t('activeRoast.batchTitleSettings.prefix')}
+                        hint={
+                            <span id="settings-batch-prefix-hint">
+                                {t('activeRoast.batchTitleSettings.prefixHint')}
+                            </span>
+                        }
+                    >
                         {profile && (
                             <PrefixInput
                                 setting="profileBatchPrefix"
@@ -220,9 +228,6 @@ export const BatchTitleSettings = () => {
                                 label={t('activeRoast.batchTitleSettings.today')}
                             />
                         )}
-                        <span id="settings-batch-prefix-hint" className="w-full text-xs text-muted">
-                            {t('activeRoast.batchTitleSettings.prefixHint')}
-                        </span>
                     </Row>
                 )}
             </SettingsSection.Body>

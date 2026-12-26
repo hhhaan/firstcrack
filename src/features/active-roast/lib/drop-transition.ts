@@ -46,7 +46,6 @@ export type DropTransitionInput = {
     logEntries: LogEntry[];
     livePoints: DropCurvePoint[];
     onset?: DropOnset;
-    /** Idempotency: this session already completed Drop. */
     droppedSessionId: string | null;
 };
 
@@ -153,7 +152,6 @@ export const buildDropSummary = (
     };
 };
 
-/** Plan a Drop→end transition. Null when this session cannot Drop (idle / duplicate). */
 export const planDropTransition = (input: DropTransitionInput): DropTransitionResult | null => {
     const { sessionId, charged, phase, roastStartMs, elapsed, rawBT, unit, logEntries, livePoints, onset } = input;
     if (!sessionId || !charged || phase !== 'roasting') return null;

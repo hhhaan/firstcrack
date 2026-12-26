@@ -2,10 +2,9 @@ import { Card } from '@shared/ui/Card';
 import { PillButton } from '@shared/ui/PillButton';
 import { Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { InventoryTab } from './InventoryTabBar';
 
 type Props = {
-    tab: Exclude<InventoryTab, 'green'>;
+    tab: 'roasted' | 'products';
     onUpgrade?: () => void;
 };
 

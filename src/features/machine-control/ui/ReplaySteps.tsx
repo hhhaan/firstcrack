@@ -13,7 +13,7 @@ import type { useReplayControl } from '../model/useReplayControl';
 import { channelScaleLabel } from './ChannelChip';
 
 const LATER_STEPS = 6;
-const HOLD_CLS = 'text-[11px] leading-snug text-amber-600 dark:text-amber-500';
+const HOLD_CLS = 'text-[11px] leading-snug text-warning';
 
 const ROLE_TONE: Record<ControlRole, string> = {
     heater: 'bg-(--color-control-heat)',
@@ -104,7 +104,7 @@ export const ReplaySteps = ({ replay, controlReplay, roles, limits, values, samp
                                 <Dot role={role} />
                                 {labelOf(role)}
                             </dt>
-                            <dd className="m-0 font-inconsolata text-2xl font-semibold leading-tight tracking-[-0.5px] text-primary tabular-nums">
+                            <dd className="m-0 font-inconsolata text-2xl font-semibold leading-tight tracking-[-0.5px] text-primary">
                                 {value == null ? '—' : Math.round(value)}
                                 <span className="ml-0.5 text-[11px] font-normal tracking-normal text-muted">
                                     {unitOf(role)}
@@ -115,18 +115,16 @@ export const ReplaySteps = ({ replay, controlReplay, roles, limits, values, samp
                 })}
             </dl>
 
-            <div className="flex flex-col gap-2 rounded-lg bg-surface p-2.5 dark:bg-surface-elevated">
+            <div className="flex flex-col gap-2 rounded-lg bg-surface p-2.5">
                 {next ? (
                     <>
                         <div className="flex items-baseline justify-between gap-1 text-[11px] text-muted">
                             <span className="font-semibold">{t('activeRoast.replay.steps.next')}</span>
-                            <span className="tabular-nums">
-                                {left ?? (sample.roasting ? null : t('activeRoast.replay.standby'))}
-                            </span>
+                            <span>{left ?? (sample.roasting ? null : t('activeRoast.replay.standby'))}</span>
                         </div>
                         <div className="flex flex-wrap items-baseline justify-between gap-x-1">
                             <span className="text-xs font-medium text-secondary">{labelOf(next.role)}</span>
-                            <span className="ml-auto font-inconsolata text-base font-semibold text-primary tabular-nums">
+                            <span className="ml-auto font-inconsolata text-base font-semibold text-primary">
                                 {next.from != null && (
                                     <span className="font-normal text-muted">{formatStepValue(next.from)} → </span>
                                 )}
@@ -141,18 +139,14 @@ export const ReplaySteps = ({ replay, controlReplay, roles, limits, values, samp
                                 />
                             </div>
                         )}
-                        <span className="text-right font-inconsolata text-xs text-muted tabular-nums">
+                        <span className="text-right font-inconsolata text-xs text-muted">
                             {formatStepCondition(next, unit)}
                         </span>
                     </>
                 ) : (
                     <p className="m-0 text-[11px] text-muted">{t('activeRoast.replay.done')}</p>
                 )}
-                {hold && (
-                    <p className={cn('m-0', HOLD_CLS)} role="status">
-                        {hold}
-                    </p>
-                )}
+                {hold && <output className={cn('block', HOLD_CLS)}>{hold}</output>}
             </div>
 
             {later.length > 0 && (
@@ -167,10 +161,10 @@ export const ReplaySteps = ({ replay, controlReplay, roles, limits, values, samp
                             >
                                 <Dot role={step.role} />
                                 <span className="truncate text-[11px]">{labelOf(step.role)}</span>
-                                <span className="font-inconsolata text-[13px] text-muted tabular-nums">
+                                <span className="font-inconsolata text-[13px] text-muted">
                                     {formatStepCondition(step, unit)}
                                 </span>
-                                <span className="text-right font-inconsolata text-[13px] tabular-nums">
+                                <span className="text-right font-inconsolata text-[13px]">
                                     {formatStepValue(step.value, unitOf(step.role))}
                                 </span>
                             </li>

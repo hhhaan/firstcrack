@@ -21,13 +21,11 @@ export const INITIAL_PROFILE_FORM: ProfileFormState = {
     loss_pct: '',
 };
 
-/** Typed kg → column value. Non-positive or blank → null. */
 export const parseBatchSizeKg = (value: string): number | null => {
     const n = Number.parseFloat(value);
     return Number.isFinite(n) && n > 0 ? n : null;
 };
 
-/** Typed loss percent → column value [0, 100). Out of range or blank → null. */
 export const parseLossPct = (value: string): number | null => {
     if (value.trim() === '') return null;
     const n = Number.parseFloat(value);

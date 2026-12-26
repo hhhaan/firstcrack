@@ -1,4 +1,3 @@
-// i18n 키 동기화 검사: en 기준 누락 키 검출. STRICT 로케일은 exit 1.
 import { readFileSync } from 'node:fs';
 
 const STRICT = ['ko', 'ja', 'zh-CN'];
@@ -9,10 +8,18 @@ const flat = (obj, prefix = '') =>
         typeof v === 'object' && v !== null ? flat(v, `${prefix}${k}.`) : [`${prefix}${k}`],
     );
 
-const load = (locale) => new Set(flat(JSON.parse(readFileSync(`src/shared/i18n/locales/${locale}.json`, 'utf8'))));
+const read = (locale) => readFileSync(`src/shared/i18n/locales/${locale}.json`, 'utf8');
+const load = (locale) => new Set(flat(JSON.parse(read(locale))));
 
 const en = load('en');
 let failed = false;
+
+for (const locale of ['en', ...STRICT]) {
+    const emoji = read(locale).match(/(?![©®™↔↕↩↪▶◀])\p{Extended_Pictographic}/gu);
+    if (!emoji) continue;
+    failed = true;
+    console.log(`${locale}: emoji in copy, use a Lucide icon: ${emoji.join(' ')}`);
+}
 
 for (const locale of [...STRICT, ...WARN]) {
     const keys = load(locale);

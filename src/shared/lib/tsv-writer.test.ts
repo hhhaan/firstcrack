@@ -165,7 +165,6 @@ describe('tsv-writer', () => {
     it('buffers rows enqueued before init, then writes after header', async () => {
         enqueueTsvRow('s1', 'early\n');
         await flushTsv('s1');
-        // still only buffered — no disk write until init
         expect(writes).toHaveLength(0);
 
         await initSessionTsv('s1');

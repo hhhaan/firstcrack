@@ -18,7 +18,6 @@ export type ProfileReferenceChange = {
     changed_at: string;
 };
 
-/** Completed roast saved under a profile. The reference curve is chosen from this list. */
 export type ProfileReferenceBatch = {
     id: string;
     roasted_at: string | null;
@@ -130,7 +129,6 @@ export const roastProfileApi = {
         return z.record(z.string(), z.number().int().nonnegative()).parse(data);
     },
 
-    /** Latest reference changes of one profile. */
     referenceChanges: async (profileId: string): Promise<ProfileReferenceChange[]> => {
         const { data, error } = await supabase
             .from('roast_profile_reference_changes')
@@ -249,7 +247,6 @@ export const roastProfileApi = {
         return data;
     },
 
-    /** Sessions that name a bean, newest first. The hook groups them into counts. */
     beanHistorySessions: async (profileId: string) => {
         const { data, error } = await supabase
             .from('roast_sessions')
@@ -261,7 +258,6 @@ export const roastProfileApi = {
         return data ?? [];
     },
 
-    /** Newest completed batches for the consistency card. The limit is part of this read. */
     consistencySessions: async (profileId: string) => {
         const { data, error } = await supabase
             .from('roast_sessions')

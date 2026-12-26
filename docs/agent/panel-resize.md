@@ -5,6 +5,11 @@ It has two widths only: 192px and 256px. A left drag selects 256px. A right drag
 Machine Control and the expanded roast log keep their original 160px widths.
 The compact log layout and remembered expanded/collapsed state remain active.
 
+Alerts, reconnecting and held readings show in `RoastNotices`, right of the roast title and out of flow.
+Time alarms (after Charge, before First Crack, before and after Drop) are toasts from `useRoastAlerts`. On this screen toasts sit at the top.
+Do not add notice rows to the panel or above the title: they push the readings down.
+While no new readings arrive, the panel only dims ET, BT, RoR and Δ Target.
+
 ## Usage
 
 `src/shared/ui/PanelResizeHandle.tsx` renders the divider and uses

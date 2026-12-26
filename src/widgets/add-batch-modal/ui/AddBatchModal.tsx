@@ -102,7 +102,6 @@ const AddBatchForm = ({
         <K extends keyof BatchFormValues>(key: K) =>
         (value: BatchFormValues[K]) =>
             setValue(key, value as PathValue<BatchFormValues, K>);
-    // Counter inputs hand over either the new text or an updater of the previous text.
     const setCounter =
         (key: 'targetRoasted' | 'batchSize' | 'yieldPct') => (value: string | ((prev: string) => string)) =>
             setValue(key, typeof value === 'function' ? value(getValues(key)) : value);
@@ -242,7 +241,6 @@ const AddBatchForm = ({
             contentClassName={`${modalPanel.formXl} max-w-[960px] relative`}
         >
             <SelectMenuGroup>
-                {/* Same chrome as RoastSummaryModal: borderless header, floating ghost close. */}
                 <ModalCloseButton onClick={onClose} aria-label={t('common.close')} />
                 <div className="shrink-0 px-7 pt-6 pb-5 pe-14">
                     <h2 id="add-batch-modal-title" className={modalTitleCls}>
@@ -255,7 +253,6 @@ const AddBatchForm = ({
                     className="visible-scrollbar"
                     contentClassName="grid grid-cols-2 items-start gap-6 gap-x-14 px-7 pb-6"
                 >
-                    {/* Left: what and where. Right: how much, stock, repeat, notes. */}
                     <div className="min-w-0 space-y-3.5">
                         <BatchFormHeader
                             date={date}

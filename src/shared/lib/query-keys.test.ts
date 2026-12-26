@@ -18,7 +18,6 @@ describe('query key factories', () => {
     it('planKeys compose from planQueryRoots (stable string prefixes)', () => {
         expect(planKeys.dayBatches('u1', '2026-07-01')).toEqual([...planQueryRoots.dayBatches, 'u1', '2026-07-01']);
         expect(planKeys.dayBatches('u1', '2026-07-01')[0]).toBe('day_batches');
-        // root prefixes enable partial invalidation without raw strings
         expect(planKeys.dayBatchesRoot).toBe(planQueryRoots.dayBatches);
         expect(planKeys.rangeBatchesRoot).toBe(planQueryRoots.rangeBatches);
     });

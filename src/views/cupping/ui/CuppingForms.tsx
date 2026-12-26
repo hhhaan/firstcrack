@@ -196,7 +196,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                     setEditor({ ...editor, fields });
                                 };
                                 return (
-                                    <li key={field.key} className="flex flex-col gap-2 px-4 py-3">
+                                    <li key={field.key} data-advance className="flex flex-col gap-2 px-4 py-3">
                                         <div className="grid grid-cols-[7.5rem_1fr_2rem] items-end gap-2">
                                             <label className="flex flex-col gap-1 text-[11px] text-muted">
                                                 {t('cupping.fieldType')}

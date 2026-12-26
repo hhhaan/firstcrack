@@ -20,7 +20,6 @@ type SampleOut = {
     beanVariety: string | null;
     beanProcess: string | null;
     beanFarm: string | null;
-    /** origin · region · variety · process · farm */
     beanMeta: string | null;
 };
 
@@ -149,7 +148,6 @@ serveWithSentry('get-cupping-session', async (req) => {
             toSampleOut(r.id, r.label, r.roast_session_id ? (beanByRoast.get(r.roast_session_id) ?? null) : null),
         );
     } else if (invite.sample_id) {
-        // Orphan sample invite without event
         const { data: sample } = await supabase
             .from('cupping_samples')
             .select('id, label, roast_session_id')

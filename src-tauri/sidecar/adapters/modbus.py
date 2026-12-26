@@ -9,6 +9,7 @@ from adapters.base import Reading
 from adapters.block_plan import BLOCK_MAX_FAILURES as _BLOCK_MAX_FAILURES  # noqa: F401  (tests import it here)
 from adapters.block_plan import Block, BlockReads
 from adapters.block_plan import plan_blocks as _merge_spans
+from adapters.scaling import finite_number as _finite_number, unscale as _unscale, valid_scaling as _valid_scaling
 from control_guard import ControlUnavailable
 from protocol_trace import TRACE
 
@@ -52,27 +53,6 @@ def _channel_words(cfg: dict[str, Any]) -> int:
 def _channel_span(cfg: dict[str, Any]) -> tuple[int, int, int, int]:
     """func, unit_id, first register, register count of one read channel."""
     return cfg["func"], cfg["unit_id"], cfg["register"], _channel_words(cfg)
-
-
-def _finite_number(value: Any) -> bool:
-    return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
-
-
-def _valid_scaling(spec: dict[str, Any]) -> bool:
-    """multiplier: finite, nonzero (negative allowed). raw_offset: finite. Both optional."""
-    if "multiplier" in spec and not (_finite_number(spec["multiplier"]) and spec["multiplier"] != 0):
-        return False
-    return "raw_offset" not in spec or _finite_number(spec["raw_offset"])
-
-
-def _unscale(value: float, cfg: dict[str, Any]) -> float:
-    """Read side of raw = value × multiplier + raw_offset: value = (raw − raw_offset) / multiplier.
-
-    raw here is the decoded number after div. Absent fields leave the value untouched.
-    """
-    if "multiplier" not in cfg and "raw_offset" not in cfg:
-        return value
-    return (value - cfg.get("raw_offset", 0)) / cfg.get("multiplier", 1)
 
 
 def _raw_command(role: str, spec: dict[str, Any], value: float, multiplier: float = 1) -> int:
@@ -635,7 +615,6 @@ class ModbusAdapter:
                     raise planned
                 else:
                     result = await self._request(func, register, count, unit_id)
-                    # func=1/2: bit 반환
                     if func in (1, 2):
                         TRACE.record("rx", "modbus", f"register={register} bits", list(result.bits[:count]))
                         _log.debug("READ OK: bits=%s", result.bits)

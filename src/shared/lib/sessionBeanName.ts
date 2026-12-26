@@ -1,4 +1,3 @@
-/** Display name for a session: inventory bean join wins, then free-text label. */
 export const sessionBeanName = (s: {
     beans?: { name: string } | null;
     blends?: { name: string } | null;

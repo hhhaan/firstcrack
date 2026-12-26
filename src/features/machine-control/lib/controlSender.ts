@@ -16,9 +16,6 @@ export interface CancelUnsentMatch {
     role: ControlRole;
 }
 
-/** 기기 실측이 지시값에 이만큼 근접하면 "따라왔다"고 본다 (채널 단위) */
-export const CONVERGE_TOLERANCE = 1;
-
 /**
  * 기기가 지시값을 따라잡은 role 목록.
  *
@@ -260,7 +257,8 @@ export const createControlSender = ({ send, observer, onCommitted, onApplied, on
          */
         commitNow(origin: ControlOrigin = 'manual', retry?: ControlRetry): Promise<ControlCommand | null> {
             const retryRole = retry?.role ?? 'heater';
-            const snapshot = retry ? (draft[retryRole] == null ? {} : { [retryRole]: draft[retryRole] }) : draft;
+            const retried = draft[retryRole] == null ? {} : { [retryRole]: draft[retryRole] };
+            const snapshot = retry ? retried : draft;
             draft = retry ? omitRoles(draft, new Set([retryRole])) : {};
             if (Object.keys(snapshot).length === 0) {
                 void flush();

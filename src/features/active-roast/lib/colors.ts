@@ -1,5 +1,3 @@
-// Sensor data line colors — use CSS variables for theme support
-// Values are resolved from :root (light) / html.dark (dark) at runtime
 export const SENSOR_COLORS = {
     et: 'var(--color-sensor-et)',
 } as const;

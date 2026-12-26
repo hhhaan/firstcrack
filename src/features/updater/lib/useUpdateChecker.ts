@@ -18,21 +18,17 @@ export type UpdateStatus =
 
 export interface UpdateState {
     status: UpdateStatus;
-    /** 새 버전 식별자 (e.g. "1.0.5") */
     version: string | null;
     /** 다운로드 진행률 0–100 */
     progress: number;
-    /** 에러 메시지 */
     error: string | null;
 }
 
 export interface UseUpdateCheckerReturn {
     state: UpdateState;
-    /** 버전만 확인한다. 다운로드하지 않는다. */
     checkForUpdate: () => Promise<void>;
     /** 자동 확인 또는 수동 업데이트 버튼에서 체크 후 다운로드만 한다. DEV에서는 건너뛴다. */
     checkAndDownload: () => Promise<void>;
-    /** 다운로드한 업데이트 설치 후 앱 재시작 */
     applyAndRelaunch: () => Promise<void>;
     /** DEV 전용: ready 상태를 강제로 만들어 dialog/UI 미리보기 */
     mockReady: (version: string) => void;
@@ -69,17 +65,6 @@ const incrementRetryAttempts = () => {
 const clearRetryAttempts = () => {
     localStorage.removeItem(RETRY_ATTEMPTS_KEY);
 };
-// 시스템 알림: floating 버튼이 이미 존재하므로 비활성화
-// let permissionReady: Promise<boolean> | null = null;
-// const ensurePermission = async (): Promise<boolean> => {
-//     if (permissionReady) return permissionReady;
-//     permissionReady = (async () => {
-//         if (await isPermissionGranted()) return true;
-//         const result = await requestPermission();
-//         return result === 'granted';
-//     })();
-//     return permissionReady;
-// };
 
 export const useUpdateChecker = (): UseUpdateCheckerReturn => {
     const [state, setState] = useState<UpdateState>(INITIAL_STATE);
@@ -213,16 +198,6 @@ export const useUpdateChecker = (): UseUpdateCheckerReturn => {
 
                 statusRef.current = 'ready';
                 setState((prev) => ({ ...prev, status: 'ready', progress: 100 }));
-
-                // 시스템 알림: floating 버튼이 이미 강제 수단이므로 비활성화
-                // ensurePermission().then((granted) => {
-                //     if (granted) {
-                //         sendNotification({
-                //             title: 'First Crack 업데이트 준비 완료',
-                //             body: `v${update.version} — 앱을 재시작하면 적용됩니다.`,
-                //         });
-                //     }
-                // });
             } catch (error) {
                 const msg = error instanceof Error ? error.message : 'updater.checkError';
                 logger.capture(error, { context: 'updater' });

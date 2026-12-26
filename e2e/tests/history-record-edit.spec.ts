@@ -98,7 +98,6 @@ test.describe('history record edit (#623)', () => {
         expect(saved.drop_temp_celsius).toBe(212);
         expect(db.stockEvents.length).toBe(stockBefore);
 
-        // reload → edit survives re-entry
         await page.reload();
         await expect(page.getByTestId('app-sidebar')).toBeVisible({ timeout: 30_000 });
         await goNav(page, 'history');

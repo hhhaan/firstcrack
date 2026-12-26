@@ -2,7 +2,6 @@ import { i18n } from '@shared/i18n';
 import { errorMessage } from '@shared/lib/errorMessage';
 import { BatchLimitError } from '@shared/lib/features';
 
-/** PostgREST/PostgREST-wrapped Postgres error code, or null when the error carries none. */
 export const pgErrorCode = (err: unknown): string | null => {
     if (!err || typeof err !== 'object' || !('code' in err)) return null;
     return typeof err.code === 'string' ? err.code : null;

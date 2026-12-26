@@ -8,6 +8,7 @@ import {
 } from '@entities/machine';
 import { cn } from '@shared/lib/cn';
 import { useAccountPlan } from '@shared/lib/features/useAccountPlan';
+import { advanceFrom } from '@shared/lib/form-focus';
 import { Badge } from '@shared/ui/Badge';
 import { ComboboxPopover } from '@shared/ui/ComboboxPopover';
 import { FormSelect } from '@shared/ui/FormSelect';
@@ -50,11 +51,9 @@ type RoasterModelListProps = {
     query: string;
     selectedKey: string;
     onSelect: (key: string) => void;
-    /** Brand groups flow into three columns (the inline picker before a roaster is chosen). */
     columns?: boolean;
 };
 
-/** Roaster options grouped by brand, with plan locks. Shared by the dropdown and the inline picker. */
 const RoasterModelList = ({ id, query, selectedKey, onSelect, columns = false }: RoasterModelListProps) => {
     const { t } = useTranslation();
     const accountPlan = useAccountPlan();
@@ -138,15 +137,16 @@ const RoasterModelList = ({ id, query, selectedKey, onSelect, columns = false }:
 
 type RoasterModelPickerProps = { selectRoaster: (key: string) => void; className?: string };
 
-/** Before a roaster is chosen: search plus the full brand list fill the dialog body. */
 export const RoasterModelPicker = ({ selectRoaster, className }: RoasterModelPickerProps) => {
     const { t } = useTranslation();
     const [query, setQuery] = useState('');
+    const searchRef = useRef<HTMLInputElement>(null);
 
     return (
         <div className={cn('min-w-0', className)}>
             <div className="sticky top-0 z-10 bg-main-bg pb-3">
                 <input
+                    ref={searchRef}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder={t('addMachine.searchRoaster')}
@@ -158,7 +158,16 @@ export const RoasterModelPicker = ({ selectRoaster, className }: RoasterModelPic
                     className={inputCls}
                 />
             </div>
-            <RoasterModelList id="roaster-model-picker" query={query} selectedKey="" onSelect={selectRoaster} columns />
+            <RoasterModelList
+                id="roaster-model-picker"
+                query={query}
+                selectedKey=""
+                onSelect={(key) => {
+                    selectRoaster(key);
+                    advanceFrom(searchRef.current);
+                }}
+                columns
+            />
         </div>
     );
 };
@@ -222,6 +231,8 @@ function RoasterModelSelect({
                                 isEdit && 'cursor-default opacity-70',
                             )}
                             disabled={isEdit}
+                            data-form-field
+                            data-value={selectedKey}
                             aria-haspopup="listbox"
                             aria-expanded={false}
                             onClick={() => setOpen(true)}
@@ -248,6 +259,7 @@ function RoasterModelSelect({
                 onSelect={(key) => {
                     selectRoaster(key);
                     changeOpen(false);
+                    advanceFrom(searchRef.current);
                 }}
             />
         </ComboboxPopover>
@@ -286,24 +298,6 @@ export const ConnectionMethodSection = ({
 
     return (
         <>
-            {/* 기타 / 직접 입력 탭 임시 숨김
-            {!isEdit && (
-                <div className="flex bg-surface p-1 rounded-2xl shadow-(--shadow-inset)">
-                    <button
-                        type="button"
-                        onClick={() => switchTab('supported')}
-                        className={tabCls(tab === 'supported')}
-                    >
-                        {t('addMachine.tabSupported')}
-                    </button>
-                    <button type="button" onClick={() => switchTab('custom')} className={tabCls(tab === 'custom')}>
-                        {t('addMachine.tabCustom')}
-                    </button>
-                </div>
-            )}
-            */}
-
-            {/* Connection method: known roaster model */}
             {!isCustom && (
                 <div>
                     <label htmlFor={roasterModelId} className={labelCls}>
@@ -318,7 +312,6 @@ export const ConnectionMethodSection = ({
                 </div>
             )}
 
-            {/* Connection method: custom name / brand / protocol */}
             {isCustom && (
                 <div className="grid grid-cols-1 gap-3 border-b border-border-subtle pb-4 sm:grid-cols-3">
                     <div className="min-w-0">

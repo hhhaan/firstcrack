@@ -21,7 +21,6 @@ export const parseControlMarkerLogId = (logId: string): { id: string; role: 'fan
 
 const controlValueText = (value: number) => String(Number(value.toFixed(2)));
 
-/** One chart marker per fan or drum write that differs from the previous write of that role. */
 export const fanDrumMarkers = (
     rows: readonly { id?: string; timeSec: number; values: AppliedRoastControl }[],
 ): RoastEventMarker[] => {
@@ -70,7 +69,6 @@ export const fanDrumMarkersFromStored = (
         ),
     );
 
-/** Saved Control row behind a fan/drum chart label. Time and that role's value can change. */
 export const patchStoredControl = (
     raw: unknown,
     logId: string,

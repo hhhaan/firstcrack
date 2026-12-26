@@ -8,7 +8,6 @@ vi.mock('@shared/lib/supabase', () => ({
     },
 }));
 
-// Stub unrelated list/recurrence dependencies.
 vi.mock('./list-for-date-range', () => ({ listForDateRange: vi.fn() }));
 vi.mock('./recurrence-rule', () => ({
     recurrenceRuleApi: {},
@@ -19,7 +18,6 @@ import { planBatchApi } from './plan-batch';
 
 type Result = { data: unknown; error: unknown };
 
-/** Supabase builder: chain methods hang off a real Promise (await insert/update without single). */
 function chainable(result: Result) {
     const q = Promise.resolve(result) as Promise<Result> & Record<string, ReturnType<typeof vi.fn>>;
     for (const m of ['insert', 'update', 'select', 'eq', 'delete']) {

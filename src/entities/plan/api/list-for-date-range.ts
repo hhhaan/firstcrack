@@ -4,7 +4,6 @@ import { supabase } from '@shared/lib/supabase';
 import type { PlanBatch, PlanBatchWithProgress } from '@shared/types/database.types';
 import { recurrenceRuleApi } from './recurrence-rule';
 
-/** Row as selected with `roast_sessions(count)` → batch with its linked-session count. */
 const withProgress = ({
     roast_sessions,
     ...batch
@@ -13,10 +12,6 @@ const withProgress = ({
     completed_sessions: roast_sessions[0]?.count ?? 0,
 });
 
-/**
- * List batches for a date range, merging recurrence rules with exception rows.
- * This is the rendering-time entry point — computes instances on the fly.
- */
 export async function listForDateRange(
     userId: string,
     startDate: string,
@@ -68,7 +63,6 @@ export async function listForDateRange(
         const ruleStart = new Date(`${rule.dtstart}T00:00:00`);
         if (rule.until && new Date(`${rule.until}T23:59:59`) < rangeStart) continue;
 
-        // Expand dates in range
         const expandedDates = expandRRuleInRange(
             rule.rrule,
             ruleStart,
@@ -76,7 +70,6 @@ export async function listForDateRange(
             rule.until ? new Date(`${rule.until}T23:59:59`) : rangeEnd,
         );
 
-        // Filter exceptions for this rule
         const ruleExceptions = exceptions
             .filter((ex) => ex.recurrence_rule_id === rule.id)
             .map((ex) => ({
@@ -93,15 +86,12 @@ export async function listForDateRange(
                 status: ex.status,
             }));
 
-        // Merge
         const instances = mergeRecurrenceExceptions(expandedDates, ruleExceptions);
 
-        // For each instance, get or create the day plan and produce a batch-like row
         for (const instance of instances) {
             if (instance.exceptionType === 'cancelled') continue;
 
             if (instance.exceptionType === 'modified' && instance.exception) {
-                // Use exception data
                 const exBatch = exceptions.find((e) => e.original_date === instance.originalDate);
                 // Exception rows may not store rrule; use master rule
                 if (exBatch) result.push({ ...exBatch, rrule: exBatch.rrule ?? rule.rrule });

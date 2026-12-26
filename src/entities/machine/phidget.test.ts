@@ -105,7 +105,6 @@ describe('Phidget connection settings', () => {
         });
         expect(validateRoasterFormFields(def, { ...hub, server_port: '70000' })).toBe('Network Hub Port');
         expect(validateRoasterFormFields(def, { ...hub, server_host: 'hub local' })).toBe('Network Hub Address');
-        // A stale port with no host stays USB.
         expect(buildTypedConnectionParams(def, { ...usb, server_port: '5662' })).toMatchObject({ server_port: null });
     });
 

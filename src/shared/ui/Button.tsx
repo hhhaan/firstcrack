@@ -3,13 +3,9 @@ import type { ComponentProps, ReactNode } from 'react';
 
 export interface ButtonProps extends ComponentProps<'button'> {
     children: ReactNode;
-    /** `primary` solid action color · `secondary` soft surface · `outline` bordered on the page background · `danger` destructive. */
     variant?: 'primary' | 'secondary' | 'outline' | 'danger';
-    /** `md` 40px (default) · `sm` 32px. */
     size?: 'sm' | 'md';
-    /** `pill` (default) · `rect` for the square-cornered modal footers. */
     shape?: 'pill' | 'rect';
-    /** Leading icon */
     icon?: ReactNode;
 }
 

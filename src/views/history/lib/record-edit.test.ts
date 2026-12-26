@@ -539,7 +539,6 @@ describe('history event edits use the live curve rule', () => {
 });
 
 describe('Drop boundary moves along the measured curve', () => {
-    // Drop-terminated record: no End mark, and the saved curve ends at Drop.
     const dropRecord = stored.filter((event) => event.type !== 'End' && event.type !== 'Mystery');
     const session = { events: dropRecord, duration_seconds: 600, drop_temp_celsius: 210, charge_temp_celsius: 198 };
     const dropDraft = () => {
@@ -560,7 +559,6 @@ describe('Drop boundary moves along the measured curve', () => {
         if (!res.ok) throw new Error('expected ok');
         expect(res.changed).toBe(true);
         expect(dropOf(res.events)).toEqual({ id: 'd', type: 'Drop', time_sec: 490, temp_c: 200 });
-        // Every other row, including the Heater set after the new Drop, is the stored object.
         for (const event of dropRecord.filter((row) => row.type !== 'Drop')) {
             expect(res.events as typeof stored).toContain(event);
         }
@@ -631,7 +629,6 @@ describe('Drop boundary moves along the measured curve', () => {
         // Both fields typed with no driver: a free pair is not a curve reading.
         const freePair = applyEventDrafts(dropRecord, editedDrop({ time: '8:10', temp: '150' }), 'C', curve);
         expect(freePair).toMatchObject({ ok: true, changed: false });
-        // A Drop row dropped from the drafts stays on the record.
         const removed = applyEventDrafts(
             dropRecord,
             toEventDrafts(dropRecord, 'C').filter((row) => row.type !== 'Drop'),

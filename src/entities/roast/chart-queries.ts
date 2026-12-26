@@ -14,7 +14,6 @@ export const useHistoryChart = (tsvPath: string | null) => {
     return { points, xs, btActual, etActual, rorActual, isLoading, isError };
 };
 
-/** 비교 모드용 — paths 순서대로 결과 배열 반환. 단건 expand 캐시와 공유. */
 export const useHistoryCharts = (tsvPaths: (string | null)[], fallbackKeys: string[] = []) =>
     useQueries({
         queries: tsvPaths.map((p, i) => curveQueryConfig(p, fallbackKeys[i])),

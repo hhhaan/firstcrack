@@ -28,7 +28,6 @@ const sampleExtent = (points: { t: number }[]) => {
     return { min, max, span: Math.max(0, max - min) };
 };
 
-/** Preserve the measured wait. After Charge, continue that wait only when `joinBbp` is on. */
 export const resolveLiveChartView = (input: {
     bbpActive: boolean;
     charged: boolean;
@@ -38,7 +37,6 @@ export const resolveLiveChartView = (input: {
     bbpTarget: TsvPoint[];
     bbpTargetError: boolean;
     bbpCapture?: BbpCapture | null;
-    /** Default on. Off starts the charged chart at Charge and leaves the wait chart unchanged. */
     joinBbp?: boolean;
     /** The operator's BBP window. The wait chart and the reference BBP never exceed it. */
     windowSec?: number;
@@ -108,7 +106,6 @@ export const resolveLiveChartView = (input: {
         ...referenceBbp.map((point) => ({ ...point, t: point.t - targetOrigin + referenceShift, ror: null })),
         ...referenceRoast,
     ].sort((a, b) => a.t - b.t);
-    // The axis spans at least the operator's BBP window, however short the reference is.
     const right = Math.max(maxWindow, sampleExtent(targetPoints).max);
     let bbpRange: LiveChartView['bbpRange'];
     if (hasReferenceBbp) bbpRange = { start: 0, end: windowSeconds };

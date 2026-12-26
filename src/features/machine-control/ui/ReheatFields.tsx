@@ -14,7 +14,6 @@ import type { MachineControlComposition } from '../model/useMachineControlCompos
 
 type Reheat = MachineControlComposition['reheat'];
 
-/** One number: commits on blur or Enter, empty clears it. */
 const ReheatInput = ({
     caption,
     label,
@@ -45,7 +44,6 @@ const ReheatInput = ({
                     aria-label={label}
                     aria-describedby={descriptionId}
                     onChange={(e) => {
-                        // Digits with at most one decimal place; anything else is not typed at all.
                         if (isOneDecimalDraft(e.target.value)) setDraft(e.target.value);
                     }}
                     onKeyDown={(e) => {
@@ -68,7 +66,6 @@ const ReheatInput = ({
     );
 };
 
-/** Where the reheat BT comes from, that BT or its offset, and the heat. The parent lays the fields out. */
 export const ReheatFields = ({ reheat, unit, disabled }: { reheat: Reheat; unit: 'C' | 'F'; disabled: boolean }) => {
     'use memo';
     const { t } = useTranslation();

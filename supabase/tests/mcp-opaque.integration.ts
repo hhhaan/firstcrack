@@ -335,7 +335,6 @@ try {
         ).status === 400,
         'Expired authorization code exchanged',
     );
-    // The actual landing controller and native Supabase SDK prove login before consent.
     const initial = await start();
     const anonymous = await session();
     const login = await handleMcpConsent(new Request(initial.location), anonymous, policy);
@@ -479,7 +478,6 @@ try {
     check(winnerResponse, 'Concurrent refresh returned no success');
     const winner = await winnerResponse.json();
     check((await lookup(winner.access_token)) === null, 'Concurrent replay revocation rolled back');
-    // Real MCP SDK discovers the independent issuer and completes a fresh S256 flow.
     let sdkTokens: OAuthTokens | undefined;
     let verifier = '';
     let authUrl: URL | undefined;

@@ -105,10 +105,8 @@ const ReplayPanelMessages = ({
     const { t } = useTranslation();
     return (
         <>
-            {/* <p className="text-[11px] leading-snug text-secondary">{t('activeRoast.replay.syncOnStart')}</p> */}
-
             {!replay.active && stopText && (
-                <p className="text-[11px] leading-snug text-amber-600 dark:text-amber-500" role="status">
+                <p className="text-[11px] leading-snug text-amber-600" role="status">
                     {stopText}
                 </p>
             )}
@@ -116,7 +114,7 @@ const ReplayPanelMessages = ({
                 <button
                     type="button"
                     onClick={onEditHeat}
-                    className="w-full cursor-pointer rounded-lg border-none bg-surface py-1.5 text-[12px] font-medium text-primary transition-[opacity,scale] duration-150 ease-out hover:opacity-85 enabled:active:scale-[0.96] dark:bg-surface-elevated"
+                    className="w-full cursor-pointer rounded-lg border-none bg-surface py-1.5 text-[12px] font-medium text-primary transition-[opacity,scale] duration-150 ease-out hover:opacity-85 enabled:active:scale-[0.96]"
                 >
                     {t('heaterEventsEditor.editHeat')}
                 </button>

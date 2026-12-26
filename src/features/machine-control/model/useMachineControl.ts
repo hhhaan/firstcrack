@@ -27,7 +27,6 @@ const ROLES: ControlRole[] = ['heater', 'fan', 'drum'];
 /** Drop-zero retries only; feedback lag never fails an ordinary command. */
 const SAFE_OFF_RETRY_POLLS = 10;
 
-/** /status 실패 시 capability 재조회 간격 */
 const CAPABILITY_RETRY_MS = 3000;
 
 /** `uptime` changes on every poll. A status that differs in nothing else keeps the previous object, so nothing re-renders. */

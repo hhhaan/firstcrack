@@ -8,9 +8,7 @@ interface ChartZoomSurfaceProps {
     handleChartPointerMove: (event: PointerEvent<HTMLDivElement>) => void;
     endChartDrag: (event: PointerEvent<HTMLDivElement>) => void;
     className?: string;
-    /** cursor class when not zoomed (live chart: 'cursor-default'; compare: none) */
     idleCursorClassName?: string;
-    /** wins over grab/idle — marker hover/drag uses pointer */
     cursorOverrideClassName?: string;
     onPointerLeave?: (event: PointerEvent<HTMLDivElement>) => void;
     style?: CSSProperties;

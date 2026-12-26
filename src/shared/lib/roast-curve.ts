@@ -2,7 +2,6 @@ import { fetchTsvFromR2 } from '@shared/lib/r2';
 import { toNumericRoastEvents } from '@shared/lib/roast-delta';
 import { parseTsv, type TsvPoint } from '@shared/lib/tsv';
 
-/** Shared R2 TSV curve cache — History + Profiles share one namespace per path. */
 export const roastCurveKeys = {
     byPath: (tsvPath: string) => ['roast_curve', tsvPath] as const,
     /** path 없는 항목 placeholder — useQueries 내 키 충돌 방지 */
@@ -45,7 +44,6 @@ export const savedCurveEndSec = (events: unknown): number | null => {
     return end?.time_sec ?? null;
 };
 
-/** Samples up to `end`; null keeps all. Returns the same array when nothing is cut. */
 export function pointsThrough<T>(points: T[], end: number | null, timeOf: (point: T) => number): T[] {
     if (end == null || !points.some((point) => timeOf(point) > end)) return points;
     return points.filter((point) => !(timeOf(point) > end));

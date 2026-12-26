@@ -21,7 +21,6 @@ export interface TooltipFormatterParams {
     unitLabel: string;
     rorUnit: string;
     curves: ResolvedCurveStyles;
-    /** Last x with a drawn actual/control sample. Hover past this hides the tooltip. */
     dataEndSec: number;
 }
 

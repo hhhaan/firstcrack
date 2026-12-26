@@ -30,7 +30,6 @@ describe('computeRoastWeights', () => {
         expect(computeRoastWeights(1000, null, 'Dark').lossRate).toBe(18);
         // unknown level → default factor
         expect(computeRoastWeights(1000, null, 'Espresso').lossRate).toBe(18);
-        // measured output wins over the level estimate
         expect(computeRoastWeights(1000, 900, 'Dark').lossRate).toBe(10);
     });
 

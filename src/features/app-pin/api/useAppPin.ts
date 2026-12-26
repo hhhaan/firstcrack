@@ -4,9 +4,11 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 /** Where the installed app can be pinned. Null when it is already there or is not an installed app. */
 export type AppPinTarget = 'dock' | 'taskbar';
 
+const appPinTargetKey = ['app-pin', 'target'] as const;
+
 export const useAppPinTarget = (enabled: boolean) =>
     useQuery({
-        queryKey: ['app-pin', 'target'],
+        queryKey: appPinTargetKey,
         enabled: enabled && isTauri(),
         queryFn: () => invoke<AppPinTarget | null>('app_pin_target'),
         retry: false,

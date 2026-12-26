@@ -21,7 +21,7 @@ from adapters.tc4 import TC4Adapter
 
 Sample = Callable[[], tuple[float, float]]  # → (BT, ET) °C
 
-_FAN, _HEATER, _DRUM = 3, 7, 5  # F3, P7, D5
+_FAN, _HEATER, _DRUM = 3, 7, 5
 
 
 class _R1Usb:

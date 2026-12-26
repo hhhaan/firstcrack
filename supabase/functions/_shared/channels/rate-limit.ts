@@ -33,7 +33,6 @@ export async function readHttpAttempt(res: Response): Promise<HttpAttempt> {
 export interface ThrottleSignal {
     /** Platform-stated wait in ms; null → use the exponential step. */
     waitMs: number | null;
-    /** Human-readable cause, surfaced in `RateLimitError`. */
     reason: string;
 }
 
@@ -47,7 +46,6 @@ export interface RetryLimits {
     baseWaitMs: number;
     /** Ceiling for a single wait — a platform asking for more is refused, not clamped. */
     maxWaitMs: number;
-    /** Ceiling for the sum of all waits inside one operation. */
     maxTotalWaitMs: number;
 }
 

@@ -47,7 +47,6 @@ export const usePlanDayWrites = ({
     dateKey: string;
     /** '' until the day plan row exists — creates lazily on first write */
     planId: string;
-    /** Batches shown for dateKey — reorder/new index inputs */
     batches: PlanBatchWithProgress[];
 }) => {
     const qc = useQueryClient();
@@ -137,7 +136,6 @@ export const usePlanDayWrites = ({
         [planId, batches, createBatch, createRecurringBatches, userId, dateKey],
     );
 
-    /** One-off edit; a date change moves the row to that day's plan and refreshes both days. */
     const editBatch = useCallback(
         async (editing: PlanBatchWithProgress, data: NewBatchData) => {
             const newDateKey = format(data.date, 'yyyy-MM-dd');
@@ -178,7 +176,6 @@ export const usePlanDayWrites = ({
         [dateKey, userId, updateSingleBatch, qc],
     );
 
-    /** Recurring edit by scope: single instance (exception row), from this date, or the whole rule. */
     const editRecurring = useCallback(
         async (editing: PlanBatchWithProgress, scope: EditScope, data: NewBatchData) => {
             if (!editing.recurrence_rule_id) return;

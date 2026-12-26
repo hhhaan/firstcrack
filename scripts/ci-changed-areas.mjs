@@ -3,9 +3,11 @@ import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// PR path filter for clippy, sidecar, and edge-check.
-// main push does not run this script. check-release-ci.mjs still requires a
-// success run of each of those jobs on the main SHA.
+import { BUMP_FILES, onlyVersionChanged } from './release-commit.mjs';
+
+// Path filter for clippy, native-tests, sidecar, and edge-check.
+// On main push only the Rust result is used, against the last main commit whose CI
+// passed. ci.yml keeps sidecar and edge-check on, and check-release-ci.mjs requires them.
 //
 // package.json / pnpm-lock.yaml are not inputs: clippy is cargo, sidecar is
 // pip + pytest, edge-check uses `deno check --node-modules-dir=none`.
@@ -25,6 +27,7 @@ const AREA_PREFIXES = [
 
 const AREA_FILES = new Map([
     ['scripts/verify-sidecar.sh', 'sidecar'],
+    ['ruff.toml', 'sidecar'],
     ['deno.json', 'edge'],
     ['deno.jsonc', 'edge'],
     ['deno.lock', 'edge'],
@@ -104,7 +107,10 @@ export function detectFromGit(base, head, cwd = process.cwd()) {
         });
         const paths = pathsFromNameStatusZ(diff);
         if (!paths) return UNCERTAIN_AREAS;
-        return areasForPaths(paths);
+        // The last green main can sit before a skipped release bump; its version lines are not a Rust change.
+        return areasForPaths(
+            paths.filter((path) => !(BUMP_FILES.includes(path) && onlyVersionChanged(base, head, path, cwd))),
+        );
     } catch {
         return UNCERTAIN_AREAS;
     }

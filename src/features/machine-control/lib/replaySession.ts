@@ -42,7 +42,6 @@ const SAMPLE_GAP_LIMIT_S = 5;
 /** NaN !== NaN, so a bad elapsed or timestamp must not schedule another render. */
 const sameNumber = (left: number, right: number) => left === right || (Number.isNaN(left) && Number.isNaN(right));
 
-/** The Heat set step whose /control response is awaited. */
 export interface ReplayPendingWrite {
     heater: number | undefined;
     nextIndex: number;
@@ -133,7 +132,6 @@ const editTransition = (
     return { labeledEvents: nextLabeled, invalidate: writing && !stillWriting, index: nextIndex };
 };
 
-/** Which render-phase transitions fire for this pass and what each one resets. Pure. */
 export const replaySessionTransitions = (
     snapshot: ReplaySessionSnapshot,
     inputs: ReplaySessionInputs,

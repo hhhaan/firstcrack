@@ -1,9 +1,7 @@
-export { AUTO_DROP_MIN_BT_C } from './lib/autoCharge';
-// model
-
 export { ALERT_SOUND_KINDS, type AlertSoundKind, isAlertSoundKind, playAlertSound } from './lib/alertSound';
 export { artisanTemperatureUnit, mapArtisanGraphSettings } from './lib/artisan-settings';
 export type { RawTemperatureSample } from './lib/autoCharge';
+export { AUTO_DROP_MIN_BT_C } from './lib/autoCharge';
 export { automaticBatchTitle } from './lib/batch-title';
 export type { ChargeOnset, ChargeSample } from './lib/chargeOnset';
 export { detectChargeOnset } from './lib/chargeOnset';
@@ -46,7 +44,6 @@ export {
 export type { PhaseSegment } from './lib/phases';
 export { computePhaseSegments } from './lib/phases';
 export type { ObservationQuality, SensorObservation } from './lib/sensorObservation';
-// lib
 export {
     formatTemp,
     fromDisplayRoR,

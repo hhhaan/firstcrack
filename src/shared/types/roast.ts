@@ -16,16 +16,13 @@ export type RoastNoteControls = {
     virtual?: Record<string, string>;
 };
 
-/** Live roast event log row (UI + in-memory). */
 export interface LogEntry extends RoastNoteControls {
     appliedControl?: AppliedRoastControl;
     id?: string;
-    /** Display "m:ss" (derived). */
     time: string;
     /** Charge-relative seconds — preferred for persist / chart. */
     timeSec?: number;
     event: string;
-    /** Display temperature string. */
     temp: string;
     /** Raw BT °C at event time — preferred for persist. */
     tempC?: number | null;

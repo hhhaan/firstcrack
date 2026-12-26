@@ -29,7 +29,6 @@ export const useOrdersPaginated = (params: OrderPageParams) => {
         queryKey: pageKey(params.page),
         queryFn: () => orderApi.listPaginated(params),
         enabled,
-        // Page N stays on screen while page N+1 loads, instead of flashing the skeleton.
         placeholderData: (prev) => prev,
     });
     const nextPage = params.page + 1;

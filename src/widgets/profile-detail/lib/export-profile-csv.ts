@@ -28,7 +28,6 @@ export const profileExtraSensorValue = (point: ProfileCurvePoint, key: string): 
 
 const numOrEmpty = (v: number | null | undefined): string => (v == null ? '' : String(v));
 
-/** Safe download basename (no extension). */
 export const profileExportBasename = (name: string, date = new Date()): string => {
     // Local calendar day: toISOString() is UTC and names the file a day early before 09:00 KST.
     const day = format(date, 'yyyy-MM-dd');
@@ -42,7 +41,6 @@ export const profileExportBasename = (name: string, date = new Date()): string =
     return `${safe || 'profile'}-${day}`;
 };
 
-/** UTF-8 BOM + meta header + curve points (time_s, bt_c). */
 export const profileToCsv = (
     profile: Pick<
         RoastProfileWithSource,

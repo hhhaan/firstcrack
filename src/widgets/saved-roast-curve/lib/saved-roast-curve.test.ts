@@ -13,7 +13,6 @@ const sample = (t: number, heaterSet: number | null = 7): TsvPoint => ({
     heaterSet,
 });
 
-// Drop moved earlier to 100 s, End at 120 s; the TSV runs to 150 s.
 const record = {
     events: [
         { id: 'c', type: 'Charge', time_sec: 0, temp_c: 200 },
@@ -40,6 +39,29 @@ describe('savedRoastCurve', () => {
         // BBP before Charge keeps its record; t = 0 from BBP is in the roast and takes the plan;
         // 110 s is drawn (End) but after Drop, so it keeps the recorded value.
         expect(curve.heatSet).toEqual([9, 9, 50, 50, 80, 7]);
+    });
+
+    describe('BBP samples without a recorded Heat set', () => {
+        const write = (time_sec: number, heater: number) => ({
+            id: `w${time_sec}`,
+            type: 'Control',
+            time_sec,
+            applied_control: { heater },
+        });
+        const events = [write(-20, 35), write(-10, 55), write(5, 7), ...record.events];
+        const wait = { points: [0, 10, 15, 20, 25].map((t) => sample(t, null)), seconds: 30 };
+
+        it('hold the last app write, and stay empty before the first one', () => {
+            const curve = savedRoastCurve({ points: roast, record: { events }, bbp: wait });
+            expect(curve.points.map((p) => p.t)).toEqual([-30, -20, -15, -10, -5, 5, 60, 110]);
+            expect(curve.heatSet).toEqual([null, 35, 35, 55, 55, 7, 7, 7]);
+        });
+
+        it('stay empty when the roast has no Heat set, so PDF keeps the measured heat', () => {
+            const measured = roast.map((point) => ({ ...point, heaterSet: null }));
+            const curve = savedRoastCurve({ points: measured, record: { events }, bbp: wait });
+            expect(curve.heatSet.every((value) => value == null)).toBe(true);
+        });
     });
 
     it('draws the recorded Heat set without editedHeat, and the roast alone without BBP', () => {

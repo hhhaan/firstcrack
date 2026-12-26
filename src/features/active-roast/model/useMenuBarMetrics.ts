@@ -19,7 +19,6 @@ const isMacDesktop = (): boolean => {
     }
 };
 
-/** Updates the native macOS status item while the roast screen is open. */
 export const useMenuBarMetrics = (reading: MenuBarReading | null): void => {
     const pending = useRef<Promise<void> | null>(null);
     const reported = useRef(false);

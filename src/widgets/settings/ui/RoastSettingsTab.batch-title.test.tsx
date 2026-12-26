@@ -95,7 +95,6 @@ it('selects profile or bean names independently of the title numbering', async (
             setValue?.call(prefix, ' LOT# ');
             prefix.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        // Typing stays a local draft; the setting changes only on blur, normalized.
         expect(getRoastSettings().totalBatchPrefix).toBe('PR');
         act(() => prefix.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
         expect(getRoastSettings().totalBatchPrefix).toBe('LOT');
@@ -122,8 +121,10 @@ it('turns the TP switch off with alarm sound and keeps the saved preference', as
     const host = document.createElement('div');
     const root = createRoot(host);
     const toggle = (key: string) => {
-        const label = [...host.querySelectorAll('label')].find((row) =>
-            row.textContent?.startsWith(`settings.tabs.roast.${key}settings.tabs.roast.${key}Description`),
+        const label = [...host.querySelectorAll('label')].find(
+            (row) =>
+                row.textContent === `settings.tabs.roast.${key}` ||
+                row.textContent?.startsWith(`settings.tabs.roast.${key}settings.tabs.roast.${key}Description`),
         );
         const control = label?.querySelector<HTMLButtonElement>('[role="switch"]');
         if (!control) throw new Error(`Missing ${key} switch`);
