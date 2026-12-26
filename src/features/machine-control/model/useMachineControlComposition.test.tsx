@@ -452,6 +452,28 @@ describe('useMachineControlComposition', () => {
         await hook.unmount();
     });
 
+    it('replays heat only when the reference machine is unknown, even with fan and drum values in range', async () => {
+        getStatus.mockResolvedValue(giesenStatus);
+        const input = {
+            ...base(),
+            replayMachineConfirmed: false,
+            replayReferenceEvents: [
+                { id: 'c1', type: 'Control', time_sec: 10, applied_control: { fan: 120 } },
+                { id: 'c2', type: 'Control', time_sec: 20, applied_control: { drum: 45, heater: 60 } },
+            ],
+        };
+        const hook = await renderComposition(input);
+        await act(async () => {
+            hook.get().replay.toggle();
+        });
+        await hook.rerender({ ...input, elapsed: 31 });
+        const sent = setControl.mock.calls.map(([cmd]) => cmd);
+        expect(sent).toContainEqual({ heater: 60 });
+        expect(sent.some((cmd) => cmd.fan != null || cmd.drum != null)).toBe(false);
+        expect(hook.get().replayLockedRoles).toEqual(['heater']);
+        await hook.unmount();
+    });
+
     it('stops Replay when a drum step is not acknowledged and leaves another machine’s units out', async () => {
         getStatus.mockResolvedValue(giesenStatus);
         setControl.mockImplementation(async (cmd) => {

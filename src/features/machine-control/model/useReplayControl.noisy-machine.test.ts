@@ -94,6 +94,7 @@ const renderRig = async (
             pidDropBehavior: inputs.dropBehavior,
             replayPoints: inputs.points,
             replayMachineMismatch: false,
+            replayMachineConfirmed: true,
             replayDropTime: null,
             liveBt: inputs.liveBt,
             elapsed: inputs.elapsed,

@@ -12,7 +12,7 @@ import { profileHeatTarget } from '@features/machine-control/lib/heater-events';
 import type { HistoryReference } from '@widgets/history-reference/model/reference';
 import { savedRoastCurve } from '@widgets/saved-roast-curve';
 import { useMemo } from 'react';
-import { isReplayMachineMismatch, replayPointsForProfile } from '../lib/active-roast-screen';
+import { isReplayMachineConfirmed, isReplayMachineMismatch, replayPointsForProfile } from '../lib/active-roast-screen';
 import { buildReferenceLog } from '../lib/reference-log';
 
 type ReferenceRoastInput = {
@@ -145,6 +145,10 @@ export const useReferenceRoast = ({
         referenceFcStartSec,
         referenceChargeBtC,
         referenceDropBtC,
+        replayMachineConfirmed: isReplayMachineConfirmed(
+            selected.machineKey ?? null,
+            machineSnapshot?.machine_roaster_key ?? null,
+        ),
         replayMachineMismatch: isReplayMachineMismatch(
             selected.machineKey ?? null,
             machineSnapshot?.machine_roaster_key ?? null,

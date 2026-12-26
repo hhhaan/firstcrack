@@ -41,6 +41,8 @@ export interface MachineControlCompositionInput {
     replayPoints: ReplayPoint[] | null;
     /** 레퍼런스가 다른 기종 기록 — Replay 차단 (같은 기기만 재생) */
     replayMachineMismatch: boolean;
+    /** The reference is known to come from this machine model. Without it fan and drum are not replayed. */
+    replayMachineConfirmed: boolean;
     /** 레퍼런스의 charge→drop 초 — 배출 후 기록 제외용 */
     replayDropTime: number | null;
     referenceTpTime?: number | null;
@@ -124,6 +126,7 @@ export const useMachineControlComposition = ({
     pidDropBehavior,
     replayPoints,
     replayMachineMismatch,
+    replayMachineConfirmed,
     replayDropTime,
     referenceTpTime,
     replayHeaterEvents,
@@ -337,7 +340,7 @@ export const useMachineControlComposition = ({
     // Fan and drum steps share the heat plan's TP and this machine's write ranges.
     const heatTpTime = replay.plan?.tpTime;
     const extractedControlPlan =
-        heatTpTime == null || replayMachineMismatch
+        heatTpTime == null || replayMachineMismatch || !replayMachineConfirmed
             ? null
             : extractControlReplayPlan({
                   events: replayReferenceEvents,
