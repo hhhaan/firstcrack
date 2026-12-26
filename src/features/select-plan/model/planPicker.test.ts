@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchPlanPricing, formatPlanPrice } from '../api/pricing';
-import { resolvePlanBlock, usePlanPickerStore } from './planPicker';
+import { resolvePlanBlock, suggestPlan, usePlanPickerStore } from './planPicker';
 
 const NOW = Date.parse('2026-12-26T00:00:00Z');
 const usage = (used: number, end = '2027-01-01T00:00:00Z') => ({
@@ -22,6 +22,18 @@ describe('resolvePlanBlock', () => {
         ['', undefined, null],
     ] as const)('%s %o → %s', (plan, row, expected) => {
         expect(resolvePlanBlock(plan, row, NOW)).toBe(expected);
+    });
+});
+
+describe('suggestPlan', () => {
+    it.each([
+        ['trial', 0, 'pro', true],
+        ['trial', 1, 'pro', true],
+        ['trial', 2, 'pro_plus', false],
+        ['trial-event', 1, 'pro_plus', false],
+        ['read_only', 1, 'pro', false],
+    ] as const)('%s with %i roasters → %s', (plan, count, id, sameAsTrial) => {
+        expect(suggestPlan(plan, count)).toEqual({ id, sameAsTrial });
     });
 });
 

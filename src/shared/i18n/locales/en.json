@@ -2930,32 +2930,35 @@
             "expired": "Your trial has ended",
             "inactive": "Your subscription has ended"
         },
-        "subtitle": "Choose a plan to start a new roast. You can still view your records and profiles.",
+        "subtitle": "Pick a plan to keep roasting. Your records and profiles are still here.",
+        "plans": "Plans",
         "perMonth": "/mo",
-        "choose": "Choose {{plan}}",
-        "features": {
-            "starterBatches": "100 batches per month",
-            "starterMachine": "1 roaster, up to 5 kg",
-            "starterRecords": "Roast logging and profile comparison",
-            "proBatches": "200 batches per month",
-            "proMachine": "1 roaster",
-            "proControl": "Manual heat, airflow and drum control",
-            "proProduction": "Green inventory, schedule and cupping",
-            "proPlusBatches": "Unlimited batches and roasters",
-            "proPlusReplay": "Heat Replay",
-            "proPlusStock": "Roasted and finished-goods inventory",
-            "proPlusAll": "Everything in Pro"
+        "sameAsTrial": "Same features as your trial",
+        "limits": {
+            "starter": "100 batches per month · 1 roaster up to 5 kg",
+            "pro": "200 batches per month · 1 roaster",
+            "pro_plus": "Unlimited batches and roasters"
         },
-        "browserNote": "Checkout opens in your browser.",
-        "account": "Sign in there as {{email}}.",
-        "waiting": "Waiting for payment. Your plan applies automatically.",
-        "compare": "Compare all plans",
-        "priceLoading": "Loading prices.",
-        "priceFailed": "Couldn't load prices. Check your internet connection and try again.",
+        "features": {
+            "starter": "Roast logging and profile comparison. No machine control, inventory, schedule or cupping.",
+            "pro": "Manual machine control, green inventory, schedule and cupping",
+            "pro_plus": "Everything in Pro, plus heat Replay and roasted and finished-goods inventory"
+        },
+        "machineBlocked": "Your roaster ({{machine}}) cannot connect on this plan.",
+        "account": "You pay in the browser as {{email}}.",
+        "compare": "Annual prices and full comparison",
+        "later": "Not now",
+        "pay": "Pay for {{plan}}",
+        "priceFailed": "Couldn't load prices.",
         "retry": "Try again",
         "openFailed": "Couldn't open the browser. Try again.",
+        "waitingTitle": "Finish paying for {{plan}} in your browser",
+        "waitingBody": "Sign in as {{email}}. Your plan applies here automatically once you pay.",
+        "reopen": "Reopen payment page",
+        "change": "Choose another plan",
         "paidTitle": "{{plan}} is now active",
-        "paidBody": "You can start a new roast."
+        "paidBody": "You can start a new roast.",
+        "goRoast": "Go to roasting"
     },
     "planGate": {
         "starter_feature_not_included": "This feature is not included in Starter.",

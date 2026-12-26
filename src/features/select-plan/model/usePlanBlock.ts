@@ -27,7 +27,7 @@ export function useCheckoutStatus(): 'idle' | 'waiting' | 'paid' {
     const { authUserId } = useActiveWorkspace();
     const plan = useAccountPlan();
     const open = usePlanPickerStore((s) => s.open);
-    const started = usePlanPickerStore((s) => s.checkoutUserId !== null && s.checkoutUserId === authUserId);
+    const started = usePlanPickerStore((s) => s.checkout !== null && s.checkout.userId === authUserId);
     const paid = isPaidPlan(plan);
     const waiting = started && !paid;
     useQuery({

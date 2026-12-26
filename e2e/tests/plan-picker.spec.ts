@@ -85,15 +85,21 @@ test('ended trial: country price, close, reopen on Roast Ready, pay and return',
     await page.getByTestId('roast-ready').click();
     await expect(picker).toBeVisible();
 
-    await picker.getByRole('button', { name: 'Choose Starter' }).click();
-    await expect(picker).toContainText('Waiting for payment');
+    // The trial ran at Pro level, so Pro is picked. Paying for another plan takes one more click.
+    await expect(picker.getByRole('radio', { name: /^Pro / })).toBeChecked();
+    await picker.getByRole('radio', { name: /^Starter/ }).check();
+    await picker.getByRole('button', { name: 'Pay for Starter' }).click();
+    await expect(picker).toContainText('Finish paying for Starter');
+    await picker.getByRole('button', { name: 'Choose another plan' }).click();
+    await expect(picker.getByRole('radio', { name: /^Starter/ })).toBeChecked();
     expect(opened).toHaveLength(1);
 
     account.plan = 'starter';
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await expect(picker).toContainText('Starter is now active');
-    await picker.getByRole('button').click();
+    await picker.getByRole('button', { name: 'Go to roasting' }).click();
     await expect(picker).toBeHidden();
+    await expect(page.getByTestId('roast-ready')).toBeVisible();
 });
 
 test('failed price lookup shows no price and can be retried', async ({ page }) => {
@@ -102,8 +108,9 @@ test('failed price lookup shows no price and can be retried', async ({ page }) =
     const picker = page.getByTestId('plan-picker');
     await expect(picker.getByRole('alert')).toBeVisible();
     await expect(picker).not.toContainText(/[₩¥$]\d/);
-    await expect(picker.getByRole('button', { name: /^Choose/ })).toHaveCount(0);
+    await expect(picker.getByRole('button', { name: /^Pay for/ })).toBeDisabled();
     up = true;
     await picker.getByRole('button', { name: 'Try again' }).click();
     await expect(picker).toContainText('₩26,900');
+    await expect(picker.getByRole('button', { name: /^Pay for/ })).toBeEnabled();
 });

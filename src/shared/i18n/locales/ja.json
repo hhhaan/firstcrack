@@ -2930,32 +2930,35 @@
             "expired": "体験期間が終了しました",
             "inactive": "サブスクリプションの有効期限が切れました"
         },
-        "subtitle": "新しい焙煎を始めるにはプランを選択してください。既存の記録とプロファイルは引き続き閲覧できます。",
+        "subtitle": "プランを選ぶと、そのまま焙煎を続けられます。既存の記録とプロファイルは残っています。",
+        "plans": "プラン",
         "perMonth": "/月",
-        "choose": "{{plan}}を選択",
-        "features": {
-            "starterBatches": "月100バッチ",
-            "starterMachine": "5kg以下の焙煎機1台",
-            "starterRecords": "焙煎記録とプロファイル比較",
-            "proBatches": "月200バッチ",
-            "proMachine": "焙煎機1台",
-            "proControl": "火力・排気・ドラムの手動制御",
-            "proProduction": "生豆在庫、スケジュール、カッピング",
-            "proPlusBatches": "バッチ数・焙煎機数は無制限",
-            "proPlusReplay": "火力リプレイ",
-            "proPlusStock": "焙煎豆・完成品の在庫",
-            "proPlusAll": "Proのすべての機能"
+        "sameAsTrial": "体験と同じ機能",
+        "limits": {
+            "starter": "月100バッチ · 5kg以下の焙煎機1台",
+            "pro": "月200バッチ · 焙煎機1台",
+            "pro_plus": "バッチ数・焙煎機数は無制限"
         },
-        "browserNote": "お支払いはブラウザで行います。",
-        "account": "{{email}} でログインしてお支払いください。",
-        "waiting": "お支払いを待っています。完了すると自動的に適用されます。",
-        "compare": "すべてのプランを比較",
-        "priceLoading": "価格を読み込んでいます。",
-        "priceFailed": "価格を読み込めませんでした。インターネット接続を確認して、もう一度お試しください。",
+        "features": {
+            "starter": "焙煎記録とプロファイル比較。機器制御、在庫、スケジュール、カッピングは含まれません。",
+            "pro": "機器の手動制御、生豆在庫、スケジュール、カッピング",
+            "pro_plus": "Proのすべての機能と火力リプレイ、焙煎豆・完成品の在庫"
+        },
+        "machineBlocked": "このプランでは登録済みの焙煎機（{{machine}}）を接続できません。",
+        "account": "ブラウザで {{email}} のアカウントから支払います。",
+        "compare": "年額料金と全プラン比較",
+        "later": "後で",
+        "pay": "{{plan}}を支払う",
+        "priceFailed": "価格を読み込めませんでした。",
         "retry": "再試行",
         "openFailed": "ブラウザを開けませんでした。もう一度お試しください。",
+        "waitingTitle": "ブラウザで{{plan}}の支払いを完了してください",
+        "waitingBody": "{{email}} でログインしてお支払いください。完了するとアプリに自動で適用されます。",
+        "reopen": "支払いページを再度開く",
+        "change": "別のプランを選択",
         "paidTitle": "{{plan}}プランが適用されました",
-        "paidBody": "新しい焙煎を始められます。"
+        "paidBody": "新しい焙煎を始められます。",
+        "goRoast": "焙煎画面へ"
     },
     "planGate": {
         "starter_feature_not_included": "この機能はStarterの対象外です。",

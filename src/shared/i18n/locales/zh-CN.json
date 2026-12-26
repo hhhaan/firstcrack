@@ -2930,32 +2930,35 @@
             "expired": "试用期已结束",
             "inactive": "订阅已到期"
         },
-        "subtitle": "选择套餐后即可开始新的烘焙。现有记录和曲线仍可查看。",
+        "subtitle": "选择套餐即可继续烘焙。现有记录和曲线都会保留。",
+        "plans": "套餐",
         "perMonth": "/月",
-        "choose": "选择 {{plan}}",
-        "features": {
-            "starterBatches": "每月 100 批次",
-            "starterMachine": "1 台 5 kg 以下烘焙机",
-            "starterRecords": "烘焙记录与曲线对比",
-            "proBatches": "每月 200 批次",
-            "proMachine": "1 台烘焙机",
-            "proControl": "手动控制火力、风门和滚筒",
-            "proProduction": "生豆库存、排程和杯测",
-            "proPlusBatches": "批次和烘焙机数量不限",
-            "proPlusReplay": "火力回放",
-            "proPlusStock": "熟豆和成品库存",
-            "proPlusAll": "包含 Pro 的全部功能"
+        "sameAsTrial": "与试用功能相同",
+        "limits": {
+            "starter": "每月 100 批次 · 1 台 5 kg 以下烘焙机",
+            "pro": "每月 200 批次 · 1 台烘焙机",
+            "pro_plus": "批次和烘焙机数量不限"
         },
-        "browserNote": "付款将在浏览器中进行。",
-        "account": "请使用 {{email}} 登录并付款。",
-        "waiting": "正在等待付款。完成后将自动生效。",
-        "compare": "比较所有套餐",
-        "priceLoading": "正在加载价格。",
-        "priceFailed": "无法加载价格。请检查网络连接后重试。",
+        "features": {
+            "starter": "烘焙记录与曲线对比。不含设备控制、库存、排程和杯测。",
+            "pro": "设备手动控制、生豆库存、排程和杯测",
+            "pro_plus": "包含 Pro 的全部功能，以及火力回放、熟豆和成品库存"
+        },
+        "machineBlocked": "此套餐无法连接已登记的烘焙机（{{machine}}）。",
+        "account": "将在浏览器中使用 {{email}} 账号付款。",
+        "compare": "年付价格和完整对比",
+        "later": "以后再说",
+        "pay": "支付 {{plan}}",
+        "priceFailed": "无法加载价格。",
         "retry": "重试",
         "openFailed": "无法打开浏览器。请重试。",
+        "waitingTitle": "请在浏览器中完成 {{plan}} 付款",
+        "waitingBody": "请使用 {{email}} 登录并付款。付款完成后，应用会自动生效。",
+        "reopen": "重新打开付款页面",
+        "change": "选择其他套餐",
         "paidTitle": "{{plan}} 套餐已生效",
-        "paidBody": "现在可以开始新的烘焙。"
+        "paidBody": "现在可以开始新的烘焙。",
+        "goRoast": "前往烘焙"
     },
     "planGate": {
         "starter_feature_not_included": "Starter 不包含此功能。",

@@ -52,9 +52,13 @@ locale or time zone, and shows a retry instead of a guessed price on failure.
 Leave out a plan that has no checkout in that market. The response must allow the
 webview origins (`tauri://localhost`, `http://tauri.localhost`) through CORS.
 
-Choosing a plan opens `/start-pro?plan=<plan>-monthly` in the browser. The app re-reads
+The picker selects one plan in advance: Pro after an ordinary trial, which runs at Pro
+level, or Pro+ with several registered roasters or after an event trial. It warns when
+no registered roaster can connect on a plan.
+
+Paying opens `/start-pro?plan=<plan>-monthly` in the browser. The app re-reads
 the profile when its window regains focus, and every five seconds while the picker is
-open, until the plan is paid.
+open, until the plan is paid. If the picker was closed meanwhile, a toast reports it.
 
 ## Admission and recording
 

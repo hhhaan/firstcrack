@@ -2930,32 +2930,35 @@
             "expired": "체험 기간이 끝났습니다",
             "inactive": "구독이 만료되었습니다"
         },
-        "subtitle": "새 로스팅을 시작하려면 플랜을 선택하세요. 기존 기록과 프로파일은 계속 볼 수 있습니다.",
+        "subtitle": "플랜을 고르면 바로 이어서 로스팅할 수 있습니다. 기존 기록과 프로파일은 그대로 남아 있습니다.",
+        "plans": "플랜",
         "perMonth": "/월",
-        "choose": "{{plan}} 선택",
-        "features": {
-            "starterBatches": "월 100배치",
-            "starterMachine": "5kg 이하 로스터 1대",
-            "starterRecords": "로스팅 기록과 프로파일 비교",
-            "proBatches": "월 200배치",
-            "proMachine": "로스터 1대",
-            "proControl": "화력·배기·드럼 수동 제어",
-            "proProduction": "생두 재고, 일정, 커핑",
-            "proPlusBatches": "배치와 로스터 수 무제한",
-            "proPlusReplay": "화력 리플레이",
-            "proPlusStock": "원두·완제품 재고",
-            "proPlusAll": "Pro의 모든 기능"
+        "sameAsTrial": "체험과 같은 기능",
+        "limits": {
+            "starter": "월 100배치 · 5kg 이하 로스터 1대",
+            "pro": "월 200배치 · 로스터 1대",
+            "pro_plus": "배치와 로스터 수 무제한"
         },
-        "browserNote": "결제는 브라우저에서 진행합니다.",
-        "account": "{{email}} 계정으로 로그인해 결제하세요.",
-        "waiting": "결제를 기다리고 있습니다. 완료되면 자동으로 적용됩니다.",
-        "compare": "전체 플랜 비교",
-        "priceLoading": "가격을 불러오는 중입니다.",
-        "priceFailed": "가격을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+        "features": {
+            "starter": "로스팅 기록과 프로파일 비교. 기기 제어, 재고, 일정, 커핑은 없습니다.",
+            "pro": "기기 수동 제어, 생두 재고, 일정, 커핑",
+            "pro_plus": "Pro의 모든 기능과 화력 리플레이, 원두·완제품 재고"
+        },
+        "machineBlocked": "이 플랜에서는 등록한 로스터({{machine}})를 연결할 수 없습니다.",
+        "account": "브라우저에서 {{email}} 계정으로 결제합니다.",
+        "compare": "연간 요금과 전체 비교",
+        "later": "나중에",
+        "pay": "{{plan}} 결제하기",
+        "priceFailed": "가격을 불러오지 못했습니다.",
         "retry": "다시 시도",
         "openFailed": "브라우저를 열지 못했습니다. 다시 시도해 주세요.",
+        "waitingTitle": "브라우저에서 {{plan}} 결제를 마쳐 주세요",
+        "waitingBody": "{{email}} 계정으로 로그인해 결제하세요. 결제가 끝나면 앱에 자동으로 적용됩니다.",
+        "reopen": "결제 페이지 다시 열기",
+        "change": "다른 플랜 선택",
         "paidTitle": "{{plan}} 플랜이 적용되었습니다",
-        "paidBody": "이제 새 로스팅을 시작할 수 있습니다."
+        "paidBody": "이제 새 로스팅을 시작할 수 있습니다.",
+        "goRoast": "로스팅하러 가기"
     },
     "planGate": {
         "starter_feature_not_included": "Starter에 포함되지 않는 기능입니다.",

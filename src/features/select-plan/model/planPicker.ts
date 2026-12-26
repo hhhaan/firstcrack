@@ -29,27 +29,37 @@ const CHECKOUT_PLAN: Record<SellablePlan, string> = {
 export const checkoutUrl = (plan: SellablePlan) =>
     `https://firstcrackiscoming.com/start-pro?plan=${CHECKOUT_PLAN[plan]}`;
 
+/** The plan picked for the user before they choose. `sameAsTrial` is true only when the features match. */
+export function suggestPlan(plan: string, machineCount: number): { id: SellablePlan; sameAsTrial: boolean } {
+    if (machineCount > 1 || plan === 'trial-event') return { id: 'pro_plus', sameAsTrial: false };
+    return { id: 'pro', sameAsTrial: plan === 'trial' };
+}
+
 interface PlanPickerState {
     open: boolean;
-    /** Account whose checkout opened in the browser. Its plan is re-read until a paid one arrives. */
-    checkoutUserId: string | null;
+    /** Checkout that opened in the browser. The account's plan is re-read until a paid one arrives. */
+    checkout: { userId: string; plan: SellablePlan } | null;
     /** The last trial end that opened the picker by itself. Closing it must not bring it straight back. */
     announced: string | null;
     show: () => void;
     announce: (key: string) => void;
+    /** Keeps the checkout: the payment may still finish in the browser. */
     close: () => void;
-    startCheckout: (userId: string) => void;
+    startCheckout: (userId: string, plan: SellablePlan) => void;
+    /** The paid plan was seen. */
+    finishCheckout: () => void;
 }
 
 /** Memory only: a new launch announces an ended trial again. */
 export const usePlanPickerStore = create<PlanPickerState>((set, get) => ({
     open: false,
-    checkoutUserId: null,
+    checkout: null,
     announced: null,
     show: () => set({ open: true }),
     announce: (key) => {
         if (get().announced !== key) set({ open: true, announced: key });
     },
     close: () => set({ open: false }),
-    startCheckout: (userId) => set({ checkoutUserId: userId }),
+    startCheckout: (userId, plan) => set({ checkout: { userId, plan } }),
+    finishCheckout: () => set({ open: false, checkout: null }),
 }));

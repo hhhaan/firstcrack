@@ -2,11 +2,14 @@ import { useActiveWorkspace } from '@entities/organization';
 import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
 import { useCheckoutStatus, usePlanBlock, usePlanPickerStore } from '@features/select-plan';
 import { selectIsAnyModalOpen, useModalStackStore } from '@shared/store/modalStack';
+import { useToastStore } from '@shared/store/toast';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PlanPickerModal } from './PlanPickerModal';
 
 /** Mount once at the app root. Opens when the trial ends and when a blocked roast is attempted. */
 export const PlanPicker = () => {
+    const { t } = useTranslation();
     const { authUserId } = useActiveWorkspace();
     const block = usePlanBlock();
     const status = useCheckoutStatus();
@@ -25,6 +28,14 @@ export const PlanPicker = () => {
     useEffect(() => {
         if (roasting) usePlanPickerStore.getState().close();
     }, [roasting]);
+
+    // Paid after the picker was closed: say so once, without a dialog.
+    const paidWhileClosed = status === 'paid' && !open;
+    useEffect(() => {
+        if (!paidWhileClosed) return;
+        useToastStore.getState().show(t('planPicker.paidBody'), 'success');
+        usePlanPickerStore.getState().finishCheckout();
+    }, [paidWhileClosed, t]);
 
     if (!open || roasting || (!block && status !== 'paid')) return null;
     return <PlanPickerModal block={block} status={status} />;
