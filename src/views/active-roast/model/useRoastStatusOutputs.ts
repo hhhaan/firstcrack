@@ -17,7 +17,6 @@ interface RoastStatusOutputsInput {
     displayRoR: string;
 }
 
-/** The live readings outside the roast view: window title and menu bar. */
 export const useRoastStatusOutputs = ({
     isActive,
     phase,

@@ -32,7 +32,6 @@ const SAMPLE_NUMBERS = {
     day_profile_batch_number: 3,
 };
 
-/** Label column + control, so every row lines up under the preview. The hint sits below, so the label stays level with the control. */
 const Row = ({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) => (
     <div className="grid grid-cols-[6rem_1fr] items-center gap-x-4 gap-y-1.5 px-4 py-3">
         <span className="text-sm text-secondary">{label}</span>

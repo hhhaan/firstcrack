@@ -1133,7 +1133,16 @@
         "greeting": {
             "morning": "Good morning",
             "afternoon": "Good afternoon",
-            "evening": "Good evening"
+            "evening": "Good evening",
+            "christmas": "Merry Christmas",
+            "newYear": "Happy New Year",
+            "coffeeDay": "Happy Coffee Day",
+            "halloween": "Happy Halloween",
+            "newYearsEve": "Happy New Year's Eve",
+            "lunarNewYear": "Happy Lunar New Year",
+            "midAutumn": "Happy Mid-Autumn Festival",
+            "tanabata": "Happy Tanabata",
+            "thanksgiving": "Happy Thanksgiving"
         },
         "viewActiveRoast": "View Active Roast",
         "kpi": {

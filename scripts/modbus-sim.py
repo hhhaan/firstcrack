@@ -107,7 +107,7 @@ def _handle_request(data: bytes) -> bytes | None:
 
     tid = data[0:2]
     pid = data[2:4]          # Protocol ID (=0)
-    # length = data[4:6]     # 남은 바이트 수
+    # data[4:6]는 남은 바이트 수
     unit_id = data[6]
     func = data[7]
 

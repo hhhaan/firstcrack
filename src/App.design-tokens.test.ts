@@ -76,12 +76,12 @@ describe('DESIGN.md ↔ App.css design tokens', () => {
     it('keeps known prior-drift tokens correct (oklch light, phase-danger)', () => {
         const { light } = inventory(loadAppCss());
 
-        expect(light['--color-sensor-bt']).toBe('#1a73e8');
-        expect(light['--color-sensor-bt-target']).toBe('rgba(26, 115, 232, 0.55)');
+        expect(light['--color-sensor-bt']).toBe('#1677ff');
+        expect(light['--color-sensor-bt-target']).toBe('rgba(22, 119, 255, 0.55)');
         expect(light['--color-phase-danger']).toBe('#dc2626');
         expect(light['--color-palette-yellow']).toBe('oklch(0.78 0.18 88)');
         expect(light['--color-event-mark']).toBe('oklch(0.55 0 0)');
-        expect(light['--color-control-drum']).toBe('oklch(0.6 0.15 155)');
+        expect(light['--color-control-drum']).toBe('#00b37a');
 
         expect(designMd).toContain(light['--color-sensor-bt']);
         expect(designMd).toContain('#dc2626');
@@ -110,9 +110,7 @@ describe('DESIGN.md ↔ App.css design tokens', () => {
     });
 
     it('documents philosophy + token source paths', () => {
-        expect(designMd).toMatch(/No emoji/i);
         expect(designMd).toMatch(/Lucide/);
-        expect(designMd).toMatch(/No gradients/i);
         expect(designMd).toContain('src/App.css');
         expect(designMd).toContain('src/shared/ui/');
         expect(designMd).toMatch(/tabular-nums/);

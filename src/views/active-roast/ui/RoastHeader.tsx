@@ -330,7 +330,7 @@ export const RoastHeader = memo(function RoastHeader({
 
                 <div className="flex flex-wrap items-center gap-1">
                     {!review && linkedBatch && (
-                        <p className="mb-0.5 text-[13px] text-primary tracking-[-0.1px] tabular-nums">
+                        <p className="mb-0.5 text-[13px] text-primary tracking-[-0.1px]">
                             {t('activeRoast.header.todaySchedule')}
                             {' · '}
                             {t('activeRoast.summary.sessionProgress', {

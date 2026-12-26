@@ -220,7 +220,6 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
 
     const schedule = useScheduleSelection(workspaceOwnerId, isWorkspaceReady && !isStarter);
 
-    // ── UI 상태 ───────────────────────────────────────────────────
     const [isFullscreen, setIsFullscreen] = useState(false);
     const toggleFullscreen = useCallback(() => setIsFullscreen((prev) => !prev), []);
     const exitFullscreen = useCallback(() => setIsFullscreen(false), []);
@@ -572,7 +571,6 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
 
     const roastPhaseName = getRoastPhaseName(charged, phase, elapsed, logEntries, bbpChargeWait);
     const displayRoR = formatDisplayRoR(liveData?.ror, unit);
-    // ── 화면 밖 표시: 타이틀바, 메뉴 막대 ─────────────
     useRoastStatusOutputs({
         isActive,
         phase,

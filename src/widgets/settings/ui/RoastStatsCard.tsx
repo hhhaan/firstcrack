@@ -1,5 +1,6 @@
-import { type RoastTimeStats, useCountUp, wholeMinutes } from '@features/roast-time-stats';
+import { buildRoastTimeStats, type RoastTimeStats, useCountUp, wholeMinutes } from '@features/roast-time-stats';
 import { Card } from '@shared/ui/Card';
+import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type GrassHighlight, RoastGrass } from './RoastGrass';
@@ -42,6 +43,37 @@ const Record = ({
         </dd>
     </div>
 );
+
+export const RoastStatsUnavailableCard = ({ onRetry }: { onRetry: () => void }) => {
+    const { t } = useTranslation();
+    const [stats] = useState(() => buildRoastTimeStats([], new Date(), null));
+
+    return (
+        <Card as="section" padding="none" className="p-5.5">
+            <h2 className="m-0 text-sm font-[450] leading-5 text-secondary">{t(`${K}.total`)}</h2>
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <p className="m-0 -ml-0.5 font-heading text-5xl font-normal leading-14 tracking-[-0.02em] text-muted">
+                    —
+                </p>
+                <div role="status" className="flex items-center gap-3 text-[13px] leading-5 text-muted">
+                    {t(`${K}.loadError`)}
+                    <SurfaceButton onClick={onRetry}>{t('app.retry')}</SurfaceButton>
+                </div>
+            </div>
+            <div aria-hidden="true" className="pointer-events-none mt-6">
+                <RoastGrass stats={stats} highlight={null} settled />
+            </div>
+            <dl className="m-0 mt-6 grid grid-cols-2 gap-4 border-t border-border pt-5 @[600px]:grid-cols-4">
+                {(['month', 'bestDay', 'allBatches', 'allWeight'] as const).map((name) => (
+                    <div key={name} className="min-w-0">
+                        <dt className="text-xs leading-4 text-muted">{t(`${K}.${name}`)}</dt>
+                        <dd className="m-0 mt-1 text-base font-medium leading-6 text-muted">—</dd>
+                    </div>
+                ))}
+            </dl>
+        </Card>
+    );
+};
 
 export const RoastStatsCard = ({ stats }: { stats: RoastTimeStats }) => {
     const { t, i18n } = useTranslation();

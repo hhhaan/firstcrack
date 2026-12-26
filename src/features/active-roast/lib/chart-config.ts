@@ -94,10 +94,10 @@ export const getResolvedChartColors = (print = false) => {
     };
 
     return {
-        btActual: gv('--color-sensor-bt', '#315dbe'),
-        etActual: gv('--color-sensor-et', '#dc4729'),
-        etRorActual: gv('--color-sensor-et-ror', '#0b8f2a'),
-        rorActual: gv('--color-sensor-ror', '#dfa62f'),
+        btActual: gv('--color-sensor-bt', '#1677ff'),
+        etActual: gv('--color-sensor-et', '#ff3b30'),
+        etRorActual: gv('--color-sensor-et-ror', '#12b84a'),
+        rorActual: gv('--color-sensor-ror', '#ffae00'),
         currentTimeLine: gv('--color-chart-current-line', 'rgba(0,0,0,0.3)'),
         gridLine: gv('--color-chart-grid-stroke', print ? '#d1d5db' : 'rgba(0,0,0,0.05)'),
         gridLineMinor: gv('--color-chart-grid', 'rgba(0,0,0,0.05)'),
@@ -113,13 +113,13 @@ export const getResolvedChartColors = (print = false) => {
         phaseBarHalo: gv('--color-roast-bg', '#ffffff'),
         phaseBarName: gv('--color-chart-phasebar-name', '#444'),
         phaseBarDuration: gv('--color-chart-phasebar-duration', '#555'),
-        phaseBarDrying: gv('--color-chart-phasebar-drying', 'oklch(0.88 0.19 95)'),
-        phaseBarMaillard: gv('--color-chart-phasebar-maillard', 'oklch(0.74 0.11 225)'),
-        phaseBarDevelopment: gv('--color-chart-phasebar-development', 'oklch(0.74 0.12 155)'),
+        phaseBarDrying: gv('--color-chart-phasebar-drying', '#ffe9a8'),
+        phaseBarMaillard: gv('--color-chart-phasebar-maillard', '#b5e3ff'),
+        phaseBarDevelopment: gv('--color-chart-phasebar-development', '#86dcae'),
 
-        controlDrum: gv('--color-control-drum', '#2e9566'),
-        controlHeat: gv('--color-control-heat', '#dfa62f'),
-        controlFan: gv('--color-control-fan', '#3e73c9'),
+        controlDrum: gv('--color-control-drum', '#00b37a'),
+        controlHeat: gv('--color-control-heat', '#ff9f0a'),
+        controlFan: gv('--color-control-fan', '#1e9bff'),
 
         eventMark: gv('--color-event-mark', '#777'),
         eventControl: gv('--color-event-control', '#c33'),
@@ -128,7 +128,7 @@ export const getResolvedChartColors = (print = false) => {
 
         targetDeltaWithin: gv('--color-phase-ready', '#81fba5'),
         targetDeltaOver: gv('--color-phase-danger', '#dc2626'),
-        targetDeltaUnder: gv('--color-sensor-et', '#dc4729'),
+        targetDeltaUnder: gv('--color-sensor-et', '#ff3b30'),
     };
 };
 

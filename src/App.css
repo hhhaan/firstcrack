@@ -175,14 +175,14 @@
     --color-compare-pink: oklch(0.64 0.19 350);
     --color-compare-brown: oklch(0.52 0.09 60);
 
-    --color-sensor-bt: #1a73e8;
-    --color-sensor-bt-target: rgba(26, 115, 232, 0.55);
-    --color-sensor-et: #d93025;
-    --color-sensor-et-target: rgba(217, 48, 37, 0.55);
-    --color-sensor-et-ror: #0b8f2a;
-    --color-sensor-et-ror-target: rgba(11, 143, 42, 0.55);
-    --color-sensor-ror: #f4b400;
-    --color-sensor-ror-target: rgba(244, 180, 0, 0.55);
+    --color-sensor-bt: #1677ff;
+    --color-sensor-bt-target: rgba(22, 119, 255, 0.55);
+    --color-sensor-et: #ff3b30;
+    --color-sensor-et-target: rgba(255, 59, 48, 0.55);
+    --color-sensor-et-ror: #12b84a;
+    --color-sensor-et-ror-target: rgba(18, 184, 74, 0.55);
+    --color-sensor-ror: #ffae00;
+    --color-sensor-ror-target: rgba(255, 174, 0, 0.55);
     --color-chart-grid: #f0f0f0;
     --color-chart-grid-stroke: #d0d0d0;
     --color-chart-axis-label: #202020;
@@ -190,9 +190,9 @@
     --color-chart-phaseline: rgba(0, 0, 0, 0.07);
     --color-chart-phasebar-name: #444;
     --color-chart-phasebar-duration: #555;
-    --color-chart-phasebar-drying: #f7eac4;
-    --color-chart-phasebar-maillard: #bce2f0;
-    --color-chart-phasebar-development: oklch(0.7 0.09 155);
+    --color-chart-phasebar-drying: #ffe9a8;
+    --color-chart-phasebar-maillard: #b5e3ff;
+    --color-chart-phasebar-development: #86dcae;
     --color-chart-tooltip-bg: #fff;
     --color-chart-tooltip-border: rgba(0, 0, 0, 0.08);
     --color-scrollbar-thumb: rgba(0, 0, 0, 0.1);
@@ -223,14 +223,14 @@
     --color-event-mark: oklch(0.55 0 0);
     --color-event-control: oklch(0.55 0.2 25);
 
-    --color-control-drum: oklch(0.6 0.15 155);
-    --color-control-drum-target: oklch(0.6 0.15 155 / 0.55);
-    --color-control-heat: oklch(0.74 0.16 80);
-    --color-control-heat-target: oklch(0.74 0.16 80 / 0.55);
-    --color-control-heat-area: oklch(0.74 0.16 80 / 0.22);
-    --color-control-fan: oklch(0.56 0.16 245);
-    --color-control-fan-target: oklch(0.56 0.16 245 / 0.55);
-    --color-control-fan-area: oklch(0.56 0.16 245 / 0.22);
+    --color-control-drum: #00b37a;
+    --color-control-drum-target: rgba(0, 179, 122, 0.55);
+    --color-control-heat: #ff9f0a;
+    --color-control-heat-target: rgba(255, 159, 10, 0.55);
+    --color-control-heat-area: rgba(255, 159, 10, 0.22);
+    --color-control-fan: #1e9bff;
+    --color-control-fan-target: rgba(30, 155, 255, 0.55);
+    --color-control-fan-area: rgba(30, 155, 255, 0.22);
 
     --color-chart-axis-pointer: #64748b;
     --color-chart-tooltip-time: #9ca3af;

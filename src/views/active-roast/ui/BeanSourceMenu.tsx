@@ -150,11 +150,7 @@ const SourceRow = ({
     >
         {checked && <MenuCheck />}
         <span className="min-w-0 flex-1 truncate">{label}</span>
-        {detail && (
-            <span className="ml-3 max-w-3/5 shrink-0 truncate text-xs font-normal text-muted tabular-nums">
-                {detail}
-            </span>
-        )}
+        {detail && <span className="ml-3 max-w-3/5 shrink-0 truncate text-xs font-normal text-muted">{detail}</span>}
     </button>
 );
 

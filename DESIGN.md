@@ -14,9 +14,10 @@
 
 - **분위기:** 조용하고 정확한, 장인적인
 - **키워드:** 미니멀, 중성 회색, 명확한 상태 구분, 정밀함
-- **No emoji** — 모든 아이콘은 Lucide (`lucide-react`) 사용
+- 모든 아이콘은 Lucide (`lucide-react`) 사용
 - **Affordance** — 조작 가능함은 아이콘을 더하지 않고 시그니파이어로 보여 준다. 밑줄, 커서, 테두리처럼 이미 있는 형태가 단서가 된다. 호버에만 숨기지 않는다.
-- **No gradients** — 단색 + 미세한 그림자 레이어로 깊이감 표현
+- 단색 + 미세한 그림자 레이어로 깊이감 표현
+- 색·반경·글자 크기·그림자·버튼 규칙은 `pnpm lint`가 검사한다 (`scripts/eslint-plugin.mjs`)
 - **tw utility > style prop** — 예외는 동적 계산값만
 - **테마 색 hex 하드코딩 금지** — `text-primary`, `bg-surface`, `border-border` 등 시맨틱 클래스 우선
 
@@ -128,14 +129,14 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 | Token | Light | 의미 |
 |---|---|---|
-| `--color-sensor-bt` | `#1a73e8` | Bean Temperature |
-| `--color-sensor-bt-target` | `rgba(26, 115, 232, 0.55)` | BT 참조 곡선 (같은 색, 낮은 알파, 점선) |
-| `--color-sensor-et` | `#d93025` | Environmental Temp |
-| `--color-sensor-et-target` | `rgba(217, 48, 37, 0.55)` | ET 참조 곡선 |
-| `--color-sensor-et-ror` | `#0b8f2a` | ET Rate of Rise |
-| `--color-sensor-et-ror-target` | `rgba(11, 143, 42, 0.55)` | ET RoR 참조 곡선 |
-| `--color-sensor-ror` | `#f4b400` | Rate of Rise |
-| `--color-sensor-ror-target` | `rgba(244, 180, 0, 0.55)` | RoR 참조 곡선 |
+| `--color-sensor-bt` | `#1677ff` | Bean Temperature |
+| `--color-sensor-bt-target` | `rgba(22, 119, 255, 0.55)` | BT 참조 곡선 (같은 색, 낮은 알파, 점선) |
+| `--color-sensor-et` | `#ff3b30` | Environmental Temp |
+| `--color-sensor-et-target` | `rgba(255, 59, 48, 0.55)` | ET 참조 곡선 |
+| `--color-sensor-et-ror` | `#12b84a` | ET Rate of Rise |
+| `--color-sensor-et-ror-target` | `rgba(18, 184, 74, 0.55)` | ET RoR 참조 곡선 |
+| `--color-sensor-ror` | `#ffae00` | Rate of Rise |
+| `--color-sensor-ror-target` | `rgba(255, 174, 0, 0.55)` | RoR 참조 곡선 |
 
 ### Phase colors
 
@@ -167,14 +168,14 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 | Token | Light |
 |---|---|
-| `--color-control-drum` | `oklch(0.6 0.15 155)` |
-| `--color-control-drum-target` | `oklch(0.6 0.15 155 / 0.55)` |
-| `--color-control-heat` | `oklch(0.74 0.16 80)` |
-| `--color-control-heat-target` | `oklch(0.74 0.16 80 / 0.55)` |
-| `--color-control-heat-area` | `oklch(0.74 0.16 80 / 0.22)` |
-| `--color-control-fan` | `oklch(0.56 0.16 245)` |
-| `--color-control-fan-target` | `oklch(0.56 0.16 245 / 0.55)` |
-| `--color-control-fan-area` | `oklch(0.56 0.16 245 / 0.22)` |
+| `--color-control-drum` | `#00b37a` |
+| `--color-control-drum-target` | `rgba(0, 179, 122, 0.55)` |
+| `--color-control-heat` | `#ff9f0a` |
+| `--color-control-heat-target` | `rgba(255, 159, 10, 0.55)` |
+| `--color-control-heat-area` | `rgba(255, 159, 10, 0.22)` |
+| `--color-control-fan` | `#1e9bff` |
+| `--color-control-fan-target` | `rgba(30, 155, 255, 0.55)` |
+| `--color-control-fan-area` | `rgba(30, 155, 255, 0.22)` |
 
 ### Chart chrome
 
@@ -187,9 +188,9 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 | `--color-chart-phaseline` | `rgba(0, 0, 0, 0.07)` |
 | `--color-chart-phasebar-name` | `#444` |
 | `--color-chart-phasebar-duration` | `#555` |
-| `--color-chart-phasebar-drying` | `#f7eac4` |
-| `--color-chart-phasebar-maillard` | `#bce2f0` |
-| `--color-chart-phasebar-development` | `oklch(0.7 0.09 155)` |
+| `--color-chart-phasebar-drying` | `#ffe9a8` |
+| `--color-chart-phasebar-maillard` | `#b5e3ff` |
+| `--color-chart-phasebar-development` | `#86dcae` |
 | `--color-chart-tooltip-bg` | `#fff` |
 | `--color-chart-tooltip-border` | `rgba(0, 0, 0, 0.08)` |
 | `--color-chart-axis-pointer` | `#64748b` |
@@ -242,7 +243,7 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 | `--font-heading` | `"FC Title", var(--font-display)` — 30px 이상 400 제목(`font-heading`). `FC Title`은 Inter를 wght 400·opsz 32로 고정한 정적 파일(`public/fonts/FC-Title-Regular.woff2`, 라이선스 `Inter-OFL.txt`). 구버전 WebKit이 가변 opsz 축을 큰 제목에서 얇게 그리는 차이를 막는다. 한글은 `--font-display` 폴백(SUIT) |
 
 - **영문:** `html[lang='en']` → SUIT 제외: `"Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif`
-- **`font-variant-numeric: tabular-nums lining-nums`** — `body` + 전역 `*`. **컴포넌트에서 재선언 금지.**
+- **`font-variant-numeric: tabular-nums lining-nums`** — `body` + 전역 `*`.
 - `font-kerning: normal`; `font-feature-settings: "kern" 1, "tnum" 1, "lnum" 1, "zero" 1`
 - 로스팅 화면 숫자(축·이벤트 시각·온도·히터·로그 시간): Inconsolata, `letter-spacing: -0.03em`, `"zero" 0` (점 0 없음, 우측 패널과 동일). Phase 이름은 `--font-body`(Inter).
 - body: `16px` / `font-weight: 450` / `line-height: 1.5` / `letter-spacing: 0.24px` / `color: var(--color-primary)` / `background: var(--color-shell-bg)`
@@ -275,7 +276,7 @@ The ten primary views share an inset content panel in `src/App.tsx`: 0px top and
 
 Settings content is centered at a maximum of 680px, or 760px for roasting controls. In Sensor and RoR, each segmented control sits beside its label. Sections use 16px/24px medium headings, 32px spacing, and 16px rounded cards with thin row dividers. Row labels are 14px with 12px muted descriptions. Independent preferences use right-aligned switches; multi-selection uses left-aligned checkboxes and exclusive choices use radios. Profile forms place labels above inputs and pair business fields on wider screens.
 
-Roasting stats is one card with 22px padding and a single divider above the records. The total uses `font-heading` at 48px with 18px units. Time added since the last visit and a new record are plain `success-text`, never badges. The day grid has 9px cells, 3px gaps and `rounded-xs`, Monday first and without weekday labels, in five levels: `surface`, `grass-1`, `grass-2`, `grass-3`, `success`. The notes of the records appear on hover. Levels are quarters of the workspace's own roasting days, never fixed minutes. Weeks that do not fit drop off from the oldest side. The count and the new cells animate once per new total and not at all with reduced motion.
+Roasting stats is one card with 22px padding and a single divider above the records. The total uses `font-heading` at 48px with 18px units. Time added since the last visit and a new record are plain `success-text`, never badges. The day grid has 9px cells, 3px gaps and `rounded-xs`, Monday first and without weekday labels, in five levels: `surface`, `grass-1`, `grass-2`, `grass-3`, `success`. The notes of the records appear on hover. Levels are quarters of the workspace's own roasting days, never fixed minutes. Weeks that do not fit drop off from the oldest side. The count and the new cells animate once per new total and not at all with reduced motion. When loading fails the card keeps its layout with an empty grid, `—` for every value, and the message with a retry button beside the total. Never show an unknown value as 0.
 
 Authentication screens use the neutral `shell-bg` frame and a white `main-bg` inset panel with 16px corners. The panel is flush to the top of the window, with 8px on the left, right, and bottom, matching the content panel inset. Its header uses the sidebar logo spacing: 20px horizontal, 12px top, 8px bottom, and a 36px row. A slim header pairs the 24px FC logo and brand with a text-style language selector. The form is centered at a maximum of 340px; the outer screen scrolls on short windows. Login and signup share pill buttons and bordered rounded-xl fields, with no marketing panel or trial subtitle. The language selector uses the existing persisted locale preference before authentication.
 
@@ -355,7 +356,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 ### Status colors
 
-State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*`, `green-*` or `emerald-*`.
+State is colored with three token pairs.
 
 - Danger (error, delete, over limit): `text-danger`, `border-danger`, `bg-danger-bg`. Bad badges use `text-danger-text` for AA contrast on the tinted background.
 - Warning (needs attention, low stock, unmapped): `text-warning`, `border-warning/40`, `bg-warning-bg`. A solid dot or bar is `bg-warning-solid`.
@@ -377,7 +378,7 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 ### Small text styles (`src/shared/ui/form-styles.ts`)
 
 - `inputCls`: the standard field, 40px, `rounded-xl`, `text-sm`. `inputSmCls`: the compact field for dense rows and inline editors, `rounded-md`, `text-[13px]`, same border and focus.
-- `checkboxCls`: the one checkbox, 16px. `src/App.css` draws every checkbox and radio itself, so macOS and Windows match; do not use `accent-*` on them.
+- `checkboxCls`: the one checkbox, 16px. `src/App.css` draws every checkbox and radio itself, so macOS and Windows match.
 - `capsLabelCls`: the one small caps label, `text-[11px] font-semibold uppercase tracking-[0.4px] text-muted`. Table heads, stat captions, group names. `sectionLabelCls` is the same with `mb-1.5`.
 - `formErrorCls`: field-level error text, `text-[11px] text-danger mt-1`. Pass margins through `cn(formErrorCls, 'm-0')`.
 - `modalTitleCls`: the 20px (`text-xl`) title of a form modal without `ModalHeader` chrome.
@@ -485,7 +486,7 @@ Machine cards and week-view days support Tab focus and Enter/Space selection, an
 
 ## Dark Mode
 
-Removed on 2026-11-29: no `html.dark` token block and no `dark:` classes. Do not add `dark:` variants. When dark mode comes back it is one token block in `src/App.css`; components keep using semantic classes (`text-primary`, `bg-surface`, `border-border`).
+Removed on 2026-11-29: no `html.dark` token block and no `dark:` classes. When dark mode comes back it is one token block in `src/App.css`; components keep using semantic classes (`text-primary`, `bg-surface`, `border-border`).
 
 ---
 
@@ -497,7 +498,6 @@ Removed on 2026-11-29: no `html.dark` token block and no `dark:` classes. Do not
 - **테마 인식 색 hex 하드코딩 금지** — `text-palette-blue`, `border-border` 사용
 - `@theme`에 커스텀 토큰 등록; `:root`에서 런타임 값 오버라이드
 - `shadow-(--shadow-inset)`, `font-(--font-display)` 문법
-- `font-variant-numeric` 전역 — 재선언 금지
 
 ---
 

@@ -117,9 +117,13 @@ describe('RoastStatsSettingsTab', () => {
         expect(text).not.toContain('하루 최고');
     });
 
-    it('offers a retry when the total cannot be loaded', async () => {
+    it('keeps the layout without a false zero and offers a retry when loading fails', async () => {
         query.isError = true;
-        expect(await open()).toContain('로스팅 통계를 불러오지 못했습니다.');
+        const text = await open();
+        expect(text).toContain('로스팅 통계를 불러오지 못했습니다.');
+        expect(text).toContain('하루 최고—');
+        expect(text).not.toContain('0시간');
+        expect(container.querySelectorAll('[data-day]').length).toBeGreaterThan(360);
         await act(async () => container.querySelector('button')?.click());
         expect(query.refetch).toHaveBeenCalledOnce();
     });

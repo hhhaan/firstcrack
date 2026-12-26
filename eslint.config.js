@@ -4,6 +4,8 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+import { firstCrack } from './scripts/eslint-plugin.mjs';
+
 export default tseslint.config(
     { ignores: ['dist', 'src-tauri'] },
     {
@@ -29,6 +31,12 @@ export default tseslint.config(
             '@typescript-eslint/no-explicit-any': 'off',
             '@typescript-eslint/no-unused-vars': 'off',
         },
+    },
+    {
+        files: ['src/**/*.{ts,tsx}'],
+        ignores: ['src/**/*.{test,spec}.{ts,tsx}'],
+        plugins: { 'first-crack': firstCrack },
+        rules: Object.fromEntries(Object.keys(firstCrack.rules).map((name) => [`first-crack/${name}`, 'error'])),
     },
     // type-aware 규칙 — Biome이 못 잡는 타입 기반 검사. tsconfig 프로젝트에 속한 src만 대상
     // (supabase/functions는 Deno라 projectService 파싱 불가)
@@ -117,6 +125,11 @@ export default tseslint.config(
                         'CallExpression[callee.name=/^use(\\w+Store|Machines)$/] > ArrowFunctionExpression > LogicalExpression.body[right.type=/^(ArrayExpression|ObjectExpression)$/]',
                     message:
                         'Zustand selector fallback `?? []` is a new reference every call (#185). Use EMPTY_ARRAY / EMPTY_OBJECT from @shared/lib/empty.',
+                },
+                {
+                    selector:
+                        'Property[key.name=/^on(Success|Error|Settled)$/] CallExpression:matches([callee.name=/^refetch/], [callee.property.name=/^refetch/])',
+                    message: 'Invalidate the affected keys after a mutation instead of refetching.',
                 },
             ],
         },

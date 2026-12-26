@@ -105,9 +105,6 @@ jobs:
       - name: Plan caps
         run: pnpm check:plan-caps
 
-      - name: Design ratchet
-        run: pnpm check:design
-
       - name: Harness regression checks
         run: pnpm check:harness
 
@@ -232,6 +229,9 @@ jobs:
 
       - name: Install sidecar test dependencies
         run: pip install -r src-tauri/sidecar/requirements-dev.txt
+
+      - name: Ruff
+        run: ruff check src-tauri/sidecar scripts supabase/tests
 
       - name: Run sidecar tests
         run: python -m pytest tests/ -q --tb=short

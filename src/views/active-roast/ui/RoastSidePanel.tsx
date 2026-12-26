@@ -71,7 +71,6 @@ const SummaryCell = ({
     label,
     value,
     color,
-    pill,
     prominent = false,
     compact = false,
     held = false,
@@ -80,7 +79,6 @@ const SummaryCell = ({
     label: string;
     value: string;
     color?: string;
-    pill?: string;
     prominent?: boolean;
     compact?: boolean;
     held?: boolean;
@@ -98,7 +96,7 @@ const SummaryCell = ({
                         ? 'text-[22px] @min-[232px]/readings:text-[28px]'
                         : 'text-[28px] @min-[232px]/readings:text-[32px]'
                     : 'text-[22px]'
-            } ${pill ? `rounded-full px-2 py-1 ${pill}` : ''} ${held ? HELD : ''}`}
+            } ${held ? HELD : ''}`}
             style={{ color }}
         >
             {value}
@@ -106,10 +104,10 @@ const SummaryCell = ({
     </div>
 );
 
-const TARGET_DELTA_PILL: Record<TargetDeltaResult['status'], string> = {
-    within: 'bg-success-bg text-success-text',
-    over: 'bg-danger-bg text-danger-text',
-    under: 'bg-surface text-secondary',
+const TARGET_DELTA_COLORS: Record<TargetDeltaResult['status'], string> = {
+    within: 'var(--color-success-text)',
+    over: 'var(--color-danger-text)',
+    under: 'var(--color-secondary)',
 };
 
 interface RoastSidePanelProps {
@@ -202,7 +200,6 @@ export const RoastSidePanel = ({
         label: string;
         value: string;
         color?: string;
-        pill?: string;
         prominent?: boolean;
         compact?: boolean;
     }[] = [];
@@ -234,7 +231,7 @@ export const RoastSidePanel = ({
             compact: true,
             label: 'Δ Target',
             value: formatSigned(targetDelta.deltaDisplay),
-            pill: TARGET_DELTA_PILL[targetDelta.status],
+            color: TARGET_DELTA_COLORS[targetDelta.status],
         });
     }
     if (bbpTimer != null) {
@@ -448,7 +445,7 @@ export const RoastSidePanel = ({
                         type="button"
                         className={`flex items-center justify-center gap-1 py-2 rounded-md border-none text-xs font-semibold transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                             endDisabled
-                                ? 'bg-surface dark:bg-surface-elevated text-muted cursor-default'
+                                ? 'bg-surface text-muted cursor-default'
                                 : 'bg-action text-on-action hover:bg-action/85 active:bg-secondary cursor-pointer'
                         }`}
                     >
@@ -560,12 +557,12 @@ export const RoastSidePanel = ({
                         }
                     }}
                     placeholder={t('activeRoast.actions.addNotePlaceholder')}
-                    className="h-16 resize-none rounded border border-transparent bg-surface px-2 py-1.5 text-xs text-primary outline-none placeholder:text-muted focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring dark:bg-surface-elevated"
+                    className="h-16 resize-none rounded border border-transparent bg-surface px-2 py-1.5 text-xs text-primary outline-none placeholder:text-muted focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring"
                 />
                 <button
                     onClick={onNoteSubmit}
                     disabled={!noteInput.trim()}
-                    className="px-2.5 py-1.5 rounded-md border-none text-xs font-semibold bg-surface dark:bg-surface-elevated text-muted hover:text-primary disabled:opacity-40 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-md border-none text-xs font-semibold bg-surface text-muted hover:text-primary disabled:opacity-40 cursor-pointer"
                     type="button"
                 >
                     +

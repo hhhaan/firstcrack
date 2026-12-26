@@ -27,6 +27,7 @@ const AREA_PREFIXES = [
 
 const AREA_FILES = new Map([
     ['scripts/verify-sidecar.sh', 'sidecar'],
+    ['ruff.toml', 'sidecar'],
     ['deno.json', 'edge'],
     ['deno.jsonc', 'edge'],
     ['deno.lock', 'edge'],

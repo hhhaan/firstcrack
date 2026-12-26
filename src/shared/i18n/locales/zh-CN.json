@@ -1133,7 +1133,16 @@
         "greeting": {
             "morning": "早上好",
             "afternoon": "下午好",
-            "evening": "晚上好"
+            "evening": "晚上好",
+            "christmas": "圣诞快乐",
+            "newYear": "新年快乐",
+            "coffeeDay": "咖啡日快乐",
+            "halloween": "万圣节快乐",
+            "newYearsEve": "跨年夜快乐",
+            "lunarNewYear": "春节快乐",
+            "midAutumn": "中秋快乐",
+            "tanabata": "七夕快乐",
+            "thanksgiving": "感恩节快乐"
         },
         "viewActiveRoast": "查看进行中的烘焙",
         "kpi": {

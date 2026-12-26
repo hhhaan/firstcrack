@@ -131,7 +131,6 @@ export const roastSessionApi = {
         return roastTimeDaysSchema.parse(data);
     },
 
-    /** Lightweight rows for History filter dropdowns + total count (no events/embeds bloat). */
     listFilterMeta: async (userId: string): Promise<RoastSessionFilterMeta[]> => {
         return fetchAllRows(async (from, to) =>
             supabase

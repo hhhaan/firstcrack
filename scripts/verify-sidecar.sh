@@ -5,6 +5,7 @@ SIDECAR_DIR="$(cd "$(dirname "$0")/../src-tauri/sidecar" && pwd)"
 cd "$SIDECAR_DIR"
 
 if [[ -x .venv/bin/python ]]; then
+    .venv/bin/python -m ruff check . ../../scripts ../../supabase/tests
     .venv/bin/python -m pytest tests/ -q
     exit 0
 fi
