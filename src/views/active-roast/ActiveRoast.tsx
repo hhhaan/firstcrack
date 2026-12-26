@@ -24,6 +24,7 @@ import { useRoastLog } from '@features/active-roast/model/useRoastLog';
 import { ActiveRoastOnboarding } from '@features/active-roast/ui/ActiveRoastOnboarding';
 import { MachineControlPanel, useMachineControlComposition } from '@features/machine-control';
 import type { ReplayStopReason } from '@features/machine-control/model/useReplayControl';
+import { usePlanBlock, usePlanPickerStore } from '@features/select-plan';
 import { useWeather } from '@shared/api/weather';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { subscribeExplicitMachineDisconnect } from '@shared/lib/explicitMachineDisconnect';
@@ -337,6 +338,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         weightGrams: starterWeightGrams,
     });
 
+    const planBlock = usePlanBlock();
     const lifecycle = useRoastLifecycle({
         phase,
         sidecarConnected,
@@ -353,6 +355,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         triggerChargeRef,
         replayActiveRef,
         chargePrepared: chargeAdmission.ready,
+        onPlanBlocked: planBlock ? usePlanPickerStore.getState().show : undefined,
     });
 
     // ── 날씨 데이터 ───────────────────────────────────────────────

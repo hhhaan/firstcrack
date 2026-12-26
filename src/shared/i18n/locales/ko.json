@@ -2924,6 +2924,39 @@
         "orderAlreadySaved": "처음 보낸 주문이 이미 저장되어 있어 이번 내용은 저장하지 않았습니다. 주문 목록에서 확인하고, 내용이 다르면 그 주문을 취소한 뒤 다시 추가하세요.",
         "beanInActiveBlend": "보관하지 않은 블렌드에 들어 있는 생두라 삭제할 수 없습니다. 먼저 그 블렌드에서 생두를 빼거나 블렌드를 삭제하세요."
     },
+    "planPicker": {
+        "title": {
+            "batches": "무료 체험 {{max}}배치를 모두 사용했습니다",
+            "expired": "체험 기간이 끝났습니다",
+            "inactive": "구독이 만료되었습니다"
+        },
+        "subtitle": "새 로스팅을 시작하려면 플랜을 선택하세요. 기존 기록과 프로파일은 계속 볼 수 있습니다.",
+        "perMonth": "/월",
+        "choose": "{{plan}} 선택",
+        "features": {
+            "starterBatches": "월 100배치",
+            "starterMachine": "5kg 이하 로스터 1대",
+            "starterRecords": "로스팅 기록과 프로파일 비교",
+            "proBatches": "월 200배치",
+            "proMachine": "로스터 1대",
+            "proControl": "화력·배기·드럼 수동 제어",
+            "proProduction": "생두 재고, 일정, 커핑",
+            "proPlusBatches": "배치와 로스터 수 무제한",
+            "proPlusReplay": "화력 리플레이",
+            "proPlusStock": "원두·완제품 재고",
+            "proPlusAll": "Pro의 모든 기능"
+        },
+        "browserNote": "결제는 브라우저에서 진행합니다.",
+        "account": "{{email}} 계정으로 로그인해 결제하세요.",
+        "waiting": "결제를 기다리고 있습니다. 완료되면 자동으로 적용됩니다.",
+        "compare": "전체 플랜 비교",
+        "priceLoading": "가격을 불러오는 중입니다.",
+        "priceFailed": "가격을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+        "retry": "다시 시도",
+        "openFailed": "브라우저를 열지 못했습니다. 다시 시도해 주세요.",
+        "paidTitle": "{{plan}} 플랜이 적용되었습니다",
+        "paidBody": "이제 새 로스팅을 시작할 수 있습니다."
+    },
     "planGate": {
         "starter_feature_not_included": "Starter에 포함되지 않는 기능입니다.",
         "starter_confirm_dose": "투입량 확인",

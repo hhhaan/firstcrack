@@ -47,6 +47,7 @@ import { Settings } from './views/settings/Settings';
 import { InventoryAlertBanner } from './widgets/inventory-alert-banner';
 import { KeyboardShortcutsModal } from './widgets/keyboard-shortcuts';
 import { PendingRoastRecovery } from './widgets/pending-roast-recovery';
+import { PlanPicker } from './widgets/plan-picker';
 import { type RoastSettingsGroup, roastSettingsGroups, type SettingsTabId } from './widgets/settings/ui/tabConfig';
 import { Sidebar } from './widgets/sidebar/ui/Sidebar';
 
@@ -321,6 +322,7 @@ const AppShell = () => {
                 />
                 {shortcutsOpen && <KeyboardShortcutsModal />}
                 <ConfirmDialogHost />
+                <PlanPicker />
                 <div className="flex min-h-0 flex-1 overflow-hidden">
                     {view !== 'settings' && (
                         <Sidebar

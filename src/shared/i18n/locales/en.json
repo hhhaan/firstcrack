@@ -2924,6 +2924,39 @@
         "orderAlreadySaved": "Your first submission was already saved, so this one was not. Check it in the order list; if it differs, cancel that order and add it again.",
         "beanInActiveBlend": "This bean is in a blend that isn't archived, so it can't be removed. Take it out of that blend, or delete the blend, first."
     },
+    "planPicker": {
+        "title": {
+            "batches": "You've used all {{max}} trial batches",
+            "expired": "Your trial has ended",
+            "inactive": "Your subscription has ended"
+        },
+        "subtitle": "Choose a plan to start a new roast. You can still view your records and profiles.",
+        "perMonth": "/mo",
+        "choose": "Choose {{plan}}",
+        "features": {
+            "starterBatches": "100 batches per month",
+            "starterMachine": "1 roaster, up to 5 kg",
+            "starterRecords": "Roast logging and profile comparison",
+            "proBatches": "200 batches per month",
+            "proMachine": "1 roaster",
+            "proControl": "Manual heat, airflow and drum control",
+            "proProduction": "Green inventory, schedule and cupping",
+            "proPlusBatches": "Unlimited batches and roasters",
+            "proPlusReplay": "Heat Replay",
+            "proPlusStock": "Roasted and finished-goods inventory",
+            "proPlusAll": "Everything in Pro"
+        },
+        "browserNote": "Checkout opens in your browser.",
+        "account": "Sign in there as {{email}}.",
+        "waiting": "Waiting for payment. Your plan applies automatically.",
+        "compare": "Compare all plans",
+        "priceLoading": "Loading prices.",
+        "priceFailed": "Couldn't load prices. Check your internet connection and try again.",
+        "retry": "Try again",
+        "openFailed": "Couldn't open the browser. Try again.",
+        "paidTitle": "{{plan}} is now active",
+        "paidBody": "You can start a new roast."
+    },
     "planGate": {
         "starter_feature_not_included": "This feature is not included in Starter.",
         "starter_confirm_dose": "Confirm dose",

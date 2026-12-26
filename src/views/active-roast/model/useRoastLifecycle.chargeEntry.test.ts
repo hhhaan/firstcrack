@@ -50,13 +50,14 @@ const triggerCharge = vi.fn((bt?: number | null) => {
     useRoastingStore.setState({ phase: 'roasting' });
 });
 
-const render = (chargePrepared: boolean | undefined) => {
+const render = (chargePrepared: boolean | undefined, onPlanBlocked?: () => void) => {
     const root = createRoot(document.createElement('div'));
     let latest: ReturnType<typeof useRoastLifecycle> | null = null;
     const Probe = () => {
         latest = useRoastLifecycle({
             phase: useRoastingStore.getState().phase,
             chargePrepared,
+            onPlanBlocked,
             sidecarConnected: true,
             rawBT: 181,
             unit: 'C',
@@ -163,6 +164,37 @@ describe('useRoastLifecycle Charge entry', () => {
         expect(await manualCharge(undefined)).toBe(false);
         expect(order).toEqual(['disable-charge', 'getStatus']);
         expect(triggerCharge).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [false, false],
+        [undefined, false],
+        [true, true],
+    ])('a blocked plan with chargePrepared %s: Charge and Roast Ready start %s', async (prepared, starts) => {
+        const onPlanBlocked = vi.fn();
+        const charge = render(prepared, onPlanBlocked);
+        await act(async () => {
+            expect(await charge.result().handleManualCharge()).toBe(starts);
+        });
+        charge.unmount();
+        useRoastingStore.setState({ phase: 'preheating' });
+        const ready = render(prepared, onPlanBlocked);
+        mounted = ready;
+        act(() => ready.result().handleEnterStandby());
+        expect(useRoastingStore.getState().phase).toBe(starts ? 'standby' : 'preheating');
+        expect(onPlanBlocked).toHaveBeenCalledTimes(starts ? 0 : 2);
+        expect(message).not.toHaveBeenCalled();
+    });
+
+    it('never offers a plan while a roast runs', async () => {
+        const onPlanBlocked = vi.fn();
+        useRoastingStore.setState({ phase: 'roasting' });
+        const h = render(false, onPlanBlocked);
+        mounted = h;
+        await act(async () => {
+            expect(await h.result().handleManualCharge()).toBe(false);
+        });
+        expect(onPlanBlocked).not.toHaveBeenCalled();
     });
 
     describe.each([

@@ -29,8 +29,32 @@ Clients cannot assign themselves access or edit the allowance.
 
 Polar remains the paid checkout/subscription path and upgrades event trials on
 successful subscription events. Event trials need no payment method or Polar
-subscription. No automatic payment popup is included. MCP write access still
-requires its existing scope/activation checks and an active event grant.
+subscription. MCP write access still requires its existing scope/activation checks and
+an active event grant.
+
+## Plan picker
+
+`widgets/plan-picker` opens once per launch when an ordinary or event trial ends. It
+waits while a roast runs, while its summary is unsaved and while another dialog is
+open. Closing it leaves saved records and profiles readable. Roast Ready or Charge
+opens it again, also for `read_only`. A roast that already holds a prepared slot
+starts normally. Team members never see it: only the owner can pay.
+
+Prices come from `GET https://firstcrackiscoming.com/api/pricing`. The landing server
+picks the market from `CF-IPCountry`. The app never derives it from language, OS
+locale or time zone, and shows a retry instead of a guessed price on failure.
+
+```json
+{ "currency": "KRW", "plans": [{ "id": "starter", "monthly": 26900 }] }
+```
+
+`id` is `starter`, `pro` or `pro_plus`. `monthly` is in major units (`29.99` for USD).
+Leave out a plan that has no checkout in that market. The response must allow the
+webview origins (`tauri://localhost`, `http://tauri.localhost`) through CORS.
+
+Choosing a plan opens `/start-pro?plan=<plan>-monthly` in the browser. The app re-reads
+the profile when its window regains focus, and every five seconds while the picker is
+open, until the plan is paid.
 
 ## Admission and recording
 

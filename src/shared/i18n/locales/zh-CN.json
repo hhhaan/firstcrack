@@ -2924,6 +2924,39 @@
         "orderAlreadySaved": "首次提交的订单已保存，本次内容未保存。请在订单列表中查看；如内容不同，请取消该订单后重新添加。",
         "beanInActiveBlend": "该生豆用于未归档的拼配，无法移除。请先从该拼配中移除此生豆，或删除该拼配。"
     },
+    "planPicker": {
+        "title": {
+            "batches": "{{max}} 个免费试用批次已用完",
+            "expired": "试用期已结束",
+            "inactive": "订阅已到期"
+        },
+        "subtitle": "选择套餐后即可开始新的烘焙。现有记录和曲线仍可查看。",
+        "perMonth": "/月",
+        "choose": "选择 {{plan}}",
+        "features": {
+            "starterBatches": "每月 100 批次",
+            "starterMachine": "1 台 5 kg 以下烘焙机",
+            "starterRecords": "烘焙记录与曲线对比",
+            "proBatches": "每月 200 批次",
+            "proMachine": "1 台烘焙机",
+            "proControl": "手动控制火力、风门和滚筒",
+            "proProduction": "生豆库存、排程和杯测",
+            "proPlusBatches": "批次和烘焙机数量不限",
+            "proPlusReplay": "火力回放",
+            "proPlusStock": "熟豆和成品库存",
+            "proPlusAll": "包含 Pro 的全部功能"
+        },
+        "browserNote": "付款将在浏览器中进行。",
+        "account": "请使用 {{email}} 登录并付款。",
+        "waiting": "正在等待付款。完成后将自动生效。",
+        "compare": "比较所有套餐",
+        "priceLoading": "正在加载价格。",
+        "priceFailed": "无法加载价格。请检查网络连接后重试。",
+        "retry": "重试",
+        "openFailed": "无法打开浏览器。请重试。",
+        "paidTitle": "{{plan}} 套餐已生效",
+        "paidBody": "现在可以开始新的烘焙。"
+    },
     "planGate": {
         "starter_feature_not_included": "Starter 不包含此功能。",
         "starter_confirm_dose": "确认投豆量",

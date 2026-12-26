@@ -2924,6 +2924,39 @@
         "orderAlreadySaved": "最初に送信した注文がすでに保存されているため、今回の内容は保存されていません。注文一覧で確認し、内容が異なる場合はその注文をキャンセルしてから追加し直してください。",
         "beanInActiveBlend": "アーカイブされていないブレンドに含まれる豆のため削除できません。先にそのブレンドからこの豆を外すか、ブレンドを削除してください。"
     },
+    "planPicker": {
+        "title": {
+            "batches": "無料体験の{{max}}バッチをすべて使用しました",
+            "expired": "体験期間が終了しました",
+            "inactive": "サブスクリプションの有効期限が切れました"
+        },
+        "subtitle": "新しい焙煎を始めるにはプランを選択してください。既存の記録とプロファイルは引き続き閲覧できます。",
+        "perMonth": "/月",
+        "choose": "{{plan}}を選択",
+        "features": {
+            "starterBatches": "月100バッチ",
+            "starterMachine": "5kg以下の焙煎機1台",
+            "starterRecords": "焙煎記録とプロファイル比較",
+            "proBatches": "月200バッチ",
+            "proMachine": "焙煎機1台",
+            "proControl": "火力・排気・ドラムの手動制御",
+            "proProduction": "生豆在庫、スケジュール、カッピング",
+            "proPlusBatches": "バッチ数・焙煎機数は無制限",
+            "proPlusReplay": "火力リプレイ",
+            "proPlusStock": "焙煎豆・完成品の在庫",
+            "proPlusAll": "Proのすべての機能"
+        },
+        "browserNote": "お支払いはブラウザで行います。",
+        "account": "{{email}} でログインしてお支払いください。",
+        "waiting": "お支払いを待っています。完了すると自動的に適用されます。",
+        "compare": "すべてのプランを比較",
+        "priceLoading": "価格を読み込んでいます。",
+        "priceFailed": "価格を読み込めませんでした。インターネット接続を確認して、もう一度お試しください。",
+        "retry": "再試行",
+        "openFailed": "ブラウザを開けませんでした。もう一度お試しください。",
+        "paidTitle": "{{plan}}プランが適用されました",
+        "paidBody": "新しい焙煎を始められます。"
+    },
     "planGate": {
         "starter_feature_not_included": "この機能はStarterの対象外です。",
         "starter_confirm_dose": "投入量を確認",

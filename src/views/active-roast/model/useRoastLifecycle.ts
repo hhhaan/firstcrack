@@ -32,6 +32,8 @@ export interface UseRoastLifecycleParams {
     triggerChargeRef: React.RefObject<(bt?: number | null, chargeTimeMs?: number) => void>;
     replayActiveRef?: React.RefObject<boolean>;
     chargePrepared?: boolean;
+    /** Set while the plan cannot start a roast. Shown in place of a silent refusal. */
+    onPlanBlocked?: () => void;
 }
 
 export interface UseRoastLifecycleReturn {
@@ -70,6 +72,7 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
         triggerChargeRef,
         replayActiveRef,
         chargePrepared,
+        onPlanBlocked,
     } = params;
     const roastSettings = useRoastSettings();
     const bbpEnabled = useFeature(FEATURE.bbp) && roastSettings.bbpEnabled;
@@ -96,7 +99,12 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
     }, [quota.exceeded, quota.isTrial, quota.max]);
 
     const handleEnterStandby = useCallback(() => {
-        if (phase !== 'preheating' || chargePrepared === false) return;
+        if (phase !== 'preheating') return;
+        if (onPlanBlocked && chargePrepared !== true) {
+            onPlanBlocked();
+            return;
+        }
+        if (chargePrepared === false) return;
         // read_only도 quota.exceeded(max=0)에 걸리므로 canWrite를 먼저 봐야 맞는 메시지가 뜬다.
         if (!canWrite && chargePrepared !== true) {
             warnReadOnly();
@@ -109,10 +117,15 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
         }
         enterStandby();
         sidecar.enterStandby().catch(() => {});
-    }, [phase, canWrite, warnReadOnly, enterStandby, quota.exceeded, warnQuotaExceeded, chargePrepared]);
+    }, [phase, canWrite, warnReadOnly, enterStandby, quota.exceeded, warnQuotaExceeded, chargePrepared, onPlanBlocked]);
 
     const handleManualCharge = useCallback(async () => {
-        if (isChargedPhase(useRoastingStore.getState().phase) || chargePrepared === false) return false;
+        if (isChargedPhase(useRoastingStore.getState().phase)) return false;
+        if (onPlanBlocked && chargePrepared !== true) {
+            onPlanBlocked();
+            return false;
+        }
+        if (chargePrepared === false) return false;
         // UX guard only — 저장 경로는 서버 트리거가 최종 차단한다.
         if (!canWrite && chargePrepared !== true) {
             warnReadOnly();
@@ -153,6 +166,7 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
         disableAutoChargeRef,
         rearmAutoChargeRef,
         chargePrepared,
+        onPlanBlocked,
     ]);
 
     const resetEffects = useCallback(() => {

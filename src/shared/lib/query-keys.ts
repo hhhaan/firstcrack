@@ -95,6 +95,10 @@ export const weatherKeys = {
     current: (lat?: number, lng?: number) => ['weather', 'current', lat, lng] as const,
 };
 
+export const planPricingKeys = {
+    all: ['plan-pricing'] as const,
+};
+
 export const coffeeFuturesKeys = {
     all: ['coffee-futures'] as const,
 };
