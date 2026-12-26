@@ -108,4 +108,20 @@ describe('useScheduleSelection', () => {
         await pending;
         expect(linkedId()).toBeNull();
     });
+
+    it('still links the batch when defaults load or clear during the request', async () => {
+        useRoastingStore.getState().initializeBean('stale-bean');
+        let finish: (value: PlanBatchHandoff) => void = () => {};
+        plan.start.mockReturnValueOnce(
+            new Promise((resolve) => {
+                finish = resolve;
+            }),
+        );
+        const pending = selection.onChoose(row('a'));
+        useRoastingStore.getState().initializeProfile('default-profile');
+        useRoastingStore.getState().invalidatePreparedBean('stale-bean');
+        finish(handoff('a'));
+        await pending;
+        expect(linkedId()).toBe('a');
+    });
 });

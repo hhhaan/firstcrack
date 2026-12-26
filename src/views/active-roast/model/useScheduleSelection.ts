@@ -37,14 +37,20 @@ export const useScheduleSelection = (ownerId: string, enabled: boolean): Schedul
             // A Charge, another pick or a workspace change while the request ran wins.
             const isCurrent = () => {
                 const now = useRoastingStore.getState();
+                // Defaults that load or clear by themselves are not picks.
+                const sourcePicked =
+                    now.prepared.sourceOrigin !== 'default' &&
+                    (now.prepared.beanId !== before.prepared.beanId ||
+                        now.prepared.blendId !== before.prepared.blendId);
+                const targetPicked =
+                    now.prepared.profileUserSelected && now.prepared.profileId !== before.prepared.profileId;
                 return (
                     request === requestRef.current &&
                     !isChargedPhase(now.phase) &&
                     now.sessionId === before.sessionId &&
                     now.prepared.workspaceOwnerId === ownerId &&
-                    now.prepared.beanId === before.prepared.beanId &&
-                    now.prepared.blendId === before.prepared.blendId &&
-                    now.prepared.profileId === before.prepared.profileId &&
+                    !sourcePicked &&
+                    !targetPicked &&
                     now.prepared.planBatchHandoff === before.prepared.planBatchHandoff
                 );
             };
