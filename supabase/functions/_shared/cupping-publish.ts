@@ -7,6 +7,14 @@ export function normalizeCuppedBy(raw: unknown): string {
     return (s || 'Anonymous').slice(0, 80);
 }
 
+/**
+ * Ending a session stamps the same instant on `ended_at` and on `revoked_at` of its open invites, and those
+ * links keep opening the results. Any other `revoked_at` is the owner withdrawing the link.
+ */
+export function inviteWithdrawn(revokedAt: string | null, endedAt: string): boolean {
+    return revokedAt != null && Date.parse(revokedAt) !== Date.parse(endedAt);
+}
+
 export type RawPublishSample = {
     sampleId: string;
     scores: unknown;
@@ -28,9 +36,7 @@ export function parsePublishSamples(input: unknown): RawPublishSample[] {
         if (seen.has(sampleId)) throw new Error('duplicate sample');
         seen.add(sampleId);
         const defects =
-            typeof row.defects === 'number' && Number.isInteger(row.defects) && row.defects >= 0
-                ? row.defects
-                : 0;
+            typeof row.defects === 'number' && Number.isInteger(row.defects) && row.defects >= 0 ? row.defects : 0;
         const notes = typeof row.notes === 'string' ? row.notes.slice(0, 2000) : null;
         out.push({
             sampleId,

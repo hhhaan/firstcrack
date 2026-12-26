@@ -1,7 +1,6 @@
 import { corsHeaders, jsonResponse, serviceClient } from '../_shared/auth.ts';
 import { type BeanMeta, beanMetaFromJoin, beanMetaLine } from '../_shared/cupping-bean-meta.ts';
 import { formSchemaOrSca } from '../_shared/cupping-form.ts';
-import { normalizeCuppedBy } from '../_shared/cupping-publish.ts';
 import { respondServerError, serveWithSentry } from '../_shared/sentry.ts';
 
 type SampleRow = {
@@ -42,16 +41,16 @@ serveWithSentry('get-cupping-session', async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
     let token: string | undefined;
-    let cuppedByRaw: string | undefined;
+    let participantId: string | undefined;
     if (req.method === 'GET') {
         const url = new URL(req.url);
         token = url.searchParams.get('token') ?? undefined;
-        cuppedByRaw = url.searchParams.get('cuppedBy') ?? undefined;
+        participantId = url.searchParams.get('participantId') ?? undefined;
     } else if (req.method === 'POST') {
         try {
             const body = await req.json();
             token = typeof body?.token === 'string' ? body.token : undefined;
-            cuppedByRaw = typeof body?.cuppedBy === 'string' ? body.cuppedBy : undefined;
+            participantId = typeof body?.participantId === 'string' ? body.participantId : undefined;
         } catch {
             return jsonResponse({ error: 'Invalid JSON body' }, 400);
         }
@@ -86,6 +85,7 @@ serveWithSentry('get-cupping-session', async (req) => {
             .from('cupping_samples')
             .select('event_id')
             .eq('id', invite.sample_id)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (sampleError) return respondServerError('get-cupping-session', 'lookup failed', sampleError);
         if (!sample) return jsonResponse({ error: 'sample_not_found' }, 404);
@@ -101,6 +101,7 @@ serveWithSentry('get-cupping-session', async (req) => {
             .from('cupping_events')
             .select('id, title, ended_at, results_token, form_snapshot')
             .eq('id', eventId)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (eventError) return respondServerError('get-cupping-session', 'lookup failed', eventError);
         if (!event) return jsonResponse({ error: 'event_not_found' }, 404);
@@ -124,6 +125,7 @@ serveWithSentry('get-cupping-session', async (req) => {
             .from('cupping_samples')
             .select('id, label, sort_order, roast_session_id')
             .eq('event_id', eventId)
+            .eq('user_id', invite.user_id)
             .order('sort_order', { ascending: true })
             .order('created_at', { ascending: true });
         if (samplesError) return respondServerError('get-cupping-session', 'lookup failed', samplesError);
@@ -134,10 +136,11 @@ serveWithSentry('get-cupping-session', async (req) => {
         if (roastIds.length) {
             const { data: sessions } = await supabase
                 .from('roast_sessions')
-                .select('id, beans(name, origin, region, variety, process, farm)')
-                .in('id', roastIds);
+                .select('id, beans(user_id, name, origin, region, variety, process, farm)')
+                .in('id', roastIds)
+                .eq('user_id', invite.user_id);
             for (const s of sessions ?? []) {
-                const beans = beanMetaFromJoin(s.beans);
+                const beans = beanMetaFromJoin(s.beans, invite.user_id);
                 if (beans) beanByRoast.set(s.id, beans);
             }
         }
@@ -154,16 +157,18 @@ serveWithSentry('get-cupping-session', async (req) => {
             .from('cupping_samples')
             .select('id, label, roast_session_id')
             .eq('id', invite.sample_id)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (sample) {
             let bean: BeanMeta | null = null;
             if (sample.roast_session_id) {
                 const { data: session } = await supabase
                     .from('roast_sessions')
-                    .select('beans(name, origin, region, variety, process, farm)')
+                    .select('beans(user_id, name, origin, region, variety, process, farm)')
                     .eq('id', sample.roast_session_id)
+                    .eq('user_id', invite.user_id)
                     .maybeSingle();
-                bean = beanMetaFromJoin(session?.beans);
+                bean = beanMetaFromJoin(session?.beans, invite.user_id);
             }
             samples = [toSampleOut(sample.id, sample.label, bean)];
         }
@@ -181,22 +186,24 @@ serveWithSentry('get-cupping-session', async (req) => {
         cuppedAt: string;
     }> = [];
 
-    if (cuppedByRaw != null && String(cuppedByRaw).trim()) {
-        const cuppedBy = normalizeCuppedBy(cuppedByRaw);
-        const { data: seat } = await supabase
-            .from('cupping_participants')
-            .select('id, published_at')
-            .eq('invite_id', invite.id)
-            .eq('cupped_by', cuppedBy)
-            .maybeSingle();
-        if (seat) {
-            participant = { id: seat.id, publishedAt: seat.published_at ?? null };
-        }
+    // Every cupper holds the same invite token, so a name proves nothing. The seat id from `claim` does.
+    participantId = participantId?.trim();
+    const { data: seat } = participantId
+        ? await supabase
+              .from('cupping_participants')
+              .select('id, cupped_by, published_at')
+              .eq('id', participantId)
+              .eq('invite_id', invite.id)
+              .maybeSingle()
+        : { data: null };
+    if (seat) {
+        participant = { id: seat.id, publishedAt: seat.published_at ?? null };
         const { data: rows } = await supabase
             .from('cuppings')
             .select('id, sample_id, scores, defects, notes, descriptors, total_score, cupped_at')
             .eq('invite_id', invite.id)
-            .eq('cupped_by', cuppedBy);
+            .eq('user_id', invite.user_id)
+            .eq('cupped_by', seat.cupped_by);
         submissions = (rows ?? []).map((row) => ({
             id: row.id,
             sampleId: row.sample_id,

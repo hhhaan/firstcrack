@@ -147,29 +147,16 @@ const AppShell = () => {
         }
     };
 
-    // dev mode: Google OAuth 콜백 처리 (PKCE: ?code= / implicit: #access_token=)
+    // dev mode: Google OAuth 콜백 처리 (PKCE ?code=만 받는다. URL의 토큰은 oauthCallback.ts와 같은 이유로 거부)
     useEffect(() => {
         if (!import.meta.env.DEV) return;
 
-        const search = new URLSearchParams(window.location.search);
-        const hash = new URLSearchParams(window.location.hash.slice(1));
-
-        const code = search.get('code');
-        const accessToken = hash.get('access_token');
-        const refreshToken = hash.get('refresh_token');
-
+        const code = new URLSearchParams(window.location.search).get('code');
         if (code) {
             window.history.replaceState({}, '', '/');
             void supabase.auth.exchangeCodeForSession(code).then(({ error }) => {
                 if (error) logger.error('[auth] dev exchangeCode failed:', error);
             });
-        } else if (accessToken && refreshToken) {
-            window.history.replaceState({}, '', '/');
-            void supabase.auth
-                .setSession({ access_token: accessToken, refresh_token: refreshToken })
-                .then(({ error }) => {
-                    if (error) logger.error('[auth] dev setSession failed:', error);
-                });
         }
     }, []);
 

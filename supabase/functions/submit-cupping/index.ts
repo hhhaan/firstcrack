@@ -117,7 +117,7 @@ async function handleInvite(supabase: Sb, body: Body): Promise<Response> {
 
     if (action === 'claim') {
         if (seat.participant.published_at) {
-            const submissions = await loadSubmissions(supabase, invite.id, seat.participant.cupped_by);
+            const submissions = await loadSubmissions(supabase, invite, seat.participant.cupped_by);
             if (submissions instanceof Response) return submissions;
             return jsonResponse({
                 participantId: seat.participant.id,
@@ -134,7 +134,7 @@ async function handleInvite(supabase: Sb, body: Body): Promise<Response> {
     }
 
     if (seat.participant.published_at) {
-        const submissions = await loadSubmissions(supabase, invite.id, seat.participant.cupped_by);
+        const submissions = await loadSubmissions(supabase, invite, seat.participant.cupped_by);
         if (submissions instanceof Response) return submissions;
         return jsonResponse(
             {
@@ -177,10 +177,7 @@ async function handleInvite(supabase: Sb, body: Body): Promise<Response> {
         const written = await writeScorecards(supabase, invite, seat.participant.id, cuppedBy, true, cards);
         if (written instanceof Response) return written;
 
-        const published = await loadParticipant(supabase, invite.id, {
-            id: seat.participant.id,
-            cuppedBy,
-        });
+        const published = await loadParticipant(supabase, invite.id, seat.participant.id);
         if (published instanceof Response) return published;
         if (!published?.published_at) return respondServerError('submit-cupping', 'publish failed');
 
@@ -261,6 +258,7 @@ async function resolveInviteContext(
             .from('cupping_events')
             .select('ended_at, form_snapshot')
             .eq('id', invite.event_id)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (eventError) return respondServerError('submit-cupping', 'lookup failed', eventError);
         if (!event) return jsonResponse({ error: 'event_not_found' }, 404);
@@ -269,7 +267,8 @@ async function resolveInviteContext(
         const { data: rows, error: samplesError } = await supabase
             .from('cupping_samples')
             .select('id, roast_session_id, event_id')
-            .eq('event_id', invite.event_id);
+            .eq('event_id', invite.event_id)
+            .eq('user_id', invite.user_id);
         if (samplesError) return respondServerError('submit-cupping', 'lookup failed', samplesError);
         for (const row of rows ?? []) sampleById.set(row.id, row);
         return { schema, sampleById, allowedIds: new Set(sampleById.keys()) };
@@ -282,6 +281,7 @@ async function resolveInviteContext(
             .from('cupping_samples')
             .select('id, roast_session_id, event_id')
             .eq('id', invite.sample_id)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (sampleError) return respondServerError('submit-cupping', 'lookup failed', sampleError);
         if (!sample) return jsonResponse({ error: 'sample_not_found' }, 404);
@@ -294,6 +294,7 @@ async function resolveInviteContext(
             .from('cupping_samples')
             .select('id, roast_session_id, event_id')
             .eq('id', sampleId)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (sampleError) return respondServerError('submit-cupping', 'lookup failed', sampleError);
         if (!sample) return jsonResponse({ error: 'sample_not_found' }, 404);
@@ -307,6 +308,7 @@ async function resolveInviteContext(
             .from('cupping_events')
             .select('ended_at, form_snapshot')
             .eq('id', eventId)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (eventError) return respondServerError('submit-cupping', 'lookup failed', eventError);
         if (!event) return jsonResponse({ error: 'event_not_found' }, 404);
@@ -320,41 +322,32 @@ async function resolveInviteContext(
 async function loadParticipant(
     supabase: Sb,
     inviteId: string,
-    opts: { id?: string; cuppedBy: string },
+    participantId: string,
 ): Promise<Participant | Response | null> {
-    if (opts.id) {
-        const { data, error } = await supabase
-            .from('cupping_participants')
-            .select('id, cupped_by, published_at')
-            .eq('id', opts.id)
-            .eq('invite_id', inviteId)
-            .maybeSingle();
-        if (error) {
-            console.error('[submit-cupping] participant by id', error);
-            return respondServerError('submit-cupping', 'lookup failed', error);
-        }
-        if (data) return data;
-    }
     const { data, error } = await supabase
         .from('cupping_participants')
         .select('id, cupped_by, published_at')
+        .eq('id', participantId)
         .eq('invite_id', inviteId)
-        .eq('cupped_by', opts.cuppedBy)
         .maybeSingle();
     if (error) {
-        console.error('[submit-cupping] participant by name', error);
+        console.error('[submit-cupping] participant by id', error);
         return respondServerError('submit-cupping', 'lookup failed', error);
     }
     return data;
 }
 
+/**
+ * Every cupper holds the same invite token, so a name does not prove who owns a seat. Only the seat id,
+ * returned to the cupper who claimed it, resumes one. A taken name without that id is `name_taken`.
+ */
 async function ensureSeat(
     supabase: Sb,
     invite: InviteRow,
     cuppedBy: string,
     participantId: string,
 ): Promise<{ participant: Participant } | Response> {
-    let existing = await loadParticipant(supabase, invite.id, { id: participantId || undefined, cuppedBy });
+    let existing = participantId ? await loadParticipant(supabase, invite.id, participantId) : null;
     if (existing instanceof Response) return existing;
     if (existing) {
         if (!existing.published_at && existing.cupped_by !== cuppedBy) {
@@ -379,17 +372,13 @@ async function ensureSeat(
         .from('cuppings')
         .select('id')
         .eq('invite_id', invite.id)
+        .eq('user_id', invite.user_id)
         .eq('cupped_by', cuppedBy)
         .limit(1)
         .maybeSingle();
     if (priorErr) {
         console.error('[submit-cupping] prior cupper', priorErr);
         return respondServerError('submit-cupping', 'lookup failed', priorErr);
-    }
-
-    if (!priorScore) {
-        const bumped = await bumpUsedCount(supabase, invite);
-        if (bumped instanceof Response) return bumped;
     }
 
     const { data: inserted, error: insErr } = await supabase
@@ -402,14 +391,20 @@ async function ensureSeat(
         .select('id, cupped_by, published_at')
         .single();
 
-    if (insErr?.code === '23505') {
-        const raced = await loadParticipant(supabase, invite.id, { cuppedBy });
-        if (raced instanceof Response) return raced;
-        if (raced) return { participant: raced };
-    }
+    if (insErr?.code === '23505') return jsonResponse({ error: 'name_taken' }, 409);
     if (insErr || !inserted) {
         console.error('[submit-cupping] participant insert', insErr);
         return respondServerError('submit-cupping', 'insert failed', insErr);
+    }
+
+    // Counted after the insert, so a taken name never spends a use. A full or closed invite gives the seat back.
+    if (!priorScore) {
+        const bumped = await bumpUsedCount(supabase, invite);
+        if (bumped instanceof Response) {
+            const { error } = await supabase.from('cupping_participants').delete().eq('id', inserted.id);
+            if (error) return respondServerError('submit-cupping', 'seat release failed', error);
+            return bumped;
+        }
     }
     return { participant: inserted };
 }
@@ -467,11 +462,12 @@ async function writeScorecards(
     }
 }
 
-async function loadSubmissions(supabase: Sb, inviteId: string, cuppedBy: string) {
+async function loadSubmissions(supabase: Sb, invite: InviteRow, cuppedBy: string) {
     const { data, error } = await supabase
         .from('cuppings')
         .select('id, sample_id, scores, defects, notes, descriptors, total_score, cupped_at')
-        .eq('invite_id', inviteId)
+        .eq('invite_id', invite.id)
+        .eq('user_id', invite.user_id)
         .eq('cupped_by', cuppedBy);
     if (error) {
         console.error('[submit-cupping] submissions', error);
@@ -524,7 +520,16 @@ async function handleOwner(supabase: Sb, req: Request, body: Body): Promise<Resp
             .maybeSingle();
         if (sessionErr) return respondServerError('submit-cupping', 'lookup failed', sessionErr);
         if (!session) return jsonResponse({ error: 'session_not_found' }, 404);
-        profileId = session.profile_id;
+        if (session.profile_id) {
+            const { data: profile, error: profileErr } = await supabase
+                .from('roast_profiles')
+                .select('id')
+                .eq('id', session.profile_id)
+                .eq('user_id', user.id)
+                .maybeSingle();
+            if (profileErr) return respondServerError('submit-cupping', 'lookup failed', profileErr);
+            profileId = profile?.id ?? null;
+        }
     }
 
     if (!sampleId && !roastSessionId) {

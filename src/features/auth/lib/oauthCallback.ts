@@ -36,19 +36,7 @@ export const exchangeOAuthCallbackUrl = async (rawUrl: string, _source = 'unknow
         return { ok: true };
     }
 
-    const accessToken = hash.get('access_token');
-    const refreshToken = hash.get('refresh_token');
-    if (accessToken && refreshToken) {
-        const { error } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-        });
-        if (error) {
-            logger.capture(error, { context: 'auth.oauth_callback', flow: 'set_session' });
-            return { ok: false, code: 'oauth_failed' };
-        }
-        return { ok: true };
-    }
-
+    // Tokens in the URL are never accepted: any web page can open this scheme with its own session.
+    // Only a PKCE code works, because exchanging it needs the verifier stored when this app began the login.
     return { ok: false, code: 'oauth_failed' };
 };

@@ -52,7 +52,7 @@ serveWithSentry('order-dispatch', async (req) => {
     const { data: order, error: orderErr } = await admin
         .from('orders')
         .select(
-            'id, user_id, platform, platform_order_id, connection_id, status, fulfilled_at, order_lines(id, platform_line_id, status)',
+            'id, user_id, platform, platform_order_id, connection_id, status, fulfilled_at, order_lines(id, user_id, platform_line_id, status)',
         )
         .eq('id', body.orderId)
         .maybeSingle();
@@ -67,6 +67,17 @@ serveWithSentry('order-dispatch', async (req) => {
     if (!order.connection_id) {
         return jsonResponse({ error: 'order has no sales channel connection' }, 400);
     }
+
+    // connection_id is client-writable and the secrets are loaded with the service role below.
+    const { data: connection, error: connectionError } = await admin
+        .from('sales_channel_connections')
+        .select('id')
+        .eq('id', order.connection_id)
+        .eq('user_id', order.user_id)
+        .eq('platform', order.platform)
+        .maybeSingle();
+    if (connectionError) return respondServerError('order-dispatch', 'Failed to load connection', connectionError);
+    if (!connection) return jsonResponse({ error: 'Forbidden' }, 403);
 
     const { data: existingDispatch, error: dispatchError } = await admin
         .from('order_dispatches')
@@ -168,8 +179,10 @@ serveWithSentry('order-dispatch', async (req) => {
         const refreshed = await adapter.refreshAuth(session.current());
         if (refreshed) await session.rotate(refreshed);
 
-        const lines = ((order.order_lines ?? []) as Array<{ platform_line_id: string; status: string }>)
-            .filter((l) => l.status === 'active')
+        const lines = (
+            (order.order_lines ?? []) as Array<{ user_id: string; platform_line_id: string; status: string }>
+        )
+            .filter((l) => l.status === 'active' && l.user_id === order.user_id)
             .map((l) => ({ platformLineId: l.platform_line_id }));
 
         if (!lines.length) {

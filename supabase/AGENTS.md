@@ -28,16 +28,16 @@ Schema lives in `supabase/migrations/`. Privileged network and secret handling l
 | `cafe24-oauth-callback` | public redirect | Code exchange → connection + secrets | `functions/cafe24-oauth-callback/` |
 | `order-sync` | user JWT **or** `x-cron-secret` (`verify_jwt = false`) | Pull/upsert orders; token refresh | `functions/order-sync/`, `_shared/channels/*` |
 | `order-webhook` | platform signature (**`verify_jwt = false` — deploy `--no-verify-jwt`**) | Push ingest; topic-routed, idempotent per `X-Shopify-Webhook-Id` | `functions/order-webhook/`, `_shared/webhook-auth.ts`, `_shared/channels/shopify-webhook.ts` |
-| `order-dispatch` | user JWT (+ workspace/org rules) | Mark shipped on platform; `order_dispatches`; takes the `order_sync_runs` run lock (`trigger='dispatch'`) | `functions/order-dispatch/`, `_shared/channels/run-lock.ts` |
+| `order-dispatch` | user JWT (+ workspace/org rules) | Mark shipped on platform (connection must have the order's owner and platform); `order_dispatches`; takes the `order_sync_runs` run lock (`trigger='dispatch'`) | `functions/order-dispatch/`, `_shared/channels/run-lock.ts` |
 | `create-polar-checkout` | user JWT | Polar checkout URL | `functions/create-polar-checkout/` |
 | `polar-webhook` | Polar HMAC | **Only** path that mutates `subscriptions` / plan fields; Slack payment notify; Sentry on error | `functions/polar-webhook/`, `_shared/slack.ts`, `_shared/sentry.ts` |
 | `notify-signup` | DB webhook secret | Slack new-user | `functions/notify-signup/`, `_shared/slack.ts` |
 | `notify-machine-incident` | first-party user JWT + verified workspace owner | Korean machine incident status; service-only durable claims/rate limits; separately provisioned server-only `MACHINE_SLACK_WEBHOOK_URL` to `#machine-alerts` (`C0CS2KJDA4W`) | `functions/notify-machine-incident/`, `../docs/agent/sentry.md` |
 | `notify-roast` | DB webhook secret | Slack on every completed roast save; asynchronous and nonblocking | `functions/notify-roast/`, `../docs/agent/roast-slack-notifications.md` |
 | `coffee-futures` | public | Yahoo `KC=F` proxy (short cache) | `functions/coffee-futures/` |
-| `get-cupping-session` | invite token | Public cupping payload | `functions/get-cupping-session/` |
-| `submit-cupping` | invite/owner | Claim seat / batch publish / legacy sample upsert | `functions/submit-cupping/` |
-| `get-cupping-results` | results/invite token | Aggregated results | `functions/get-cupping-results/` |
+| `get-cupping-session` | invite token | Public cupping payload; own scorecards only with the `participantId` from `claim` | `functions/get-cupping-session/` |
+| `submit-cupping` | invite/owner | Claim seat / batch publish / legacy sample upsert. A seat resumes only by `participantId`; a taken name returns 409 `name_taken` | `functions/submit-cupping/` |
+| `get-cupping-results` | results/invite token | Aggregated results. An invite the owner revoked, other than by ending the session, returns 410 `revoked` | `functions/get-cupping-results/` |
 
 Secrets: `SLACK_WEBHOOK_URL` (signup + payment + roast saves), separate `MACHINE_SLACK_WEBHOOK_URL` (machine incidents only; provisioned separately for `#machine-alerts`, never overwritten by Edge deployment or copied from release/shared webhooks), optional `SENTRY_DSN` for Edge.
 
@@ -148,6 +148,9 @@ Push hook and CI gate (`scripts/check-migration-rls.mjs`): every file name must 
    `authenticated` only `SELECT`, `DELETE` and `UPDATE (auto_fulfill_on_shipped, updated_at)`
    (`20260801000000_*`). Never widen it back to a table-level UPDATE — EF-owned columns
    (`poll_cursor`, `shop_identifier`, `status`, …) must stay service-role only.
-7. Do not "fix" stock by direct table edits in EF unless matching existing inbound-actions patterns and idempotency indexes.
+7. A foreign key proves existence, not ownership. A table with `user_id` that references another owned row
+   needs `enforce_same_owner_references` (`20261225010000_*`), and a service-role read that follows a
+   client-writable id must also filter by the owner's `user_id`.
+8. Do not "fix" stock by direct table edits in EF unless matching existing inbound-actions patterns and idempotency indexes.
 
 Frontend domain guides: `docs/agent/*.md`, inventory SSoT `docs/inventory-architecture.md`.

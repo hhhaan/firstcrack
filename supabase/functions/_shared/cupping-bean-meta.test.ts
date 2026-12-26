@@ -12,17 +12,22 @@ const row = {
 
 describe('beanMetaFromJoin', () => {
     it('reads a many-to-one object embed', () => {
-        expect(beanMetaFromJoin(row)).toEqual(row);
+        expect(beanMetaFromJoin({ user_id: 'owner', ...row }, 'owner')).toEqual(row);
     });
 
     it('unwraps a supabase-js array embed', () => {
-        expect(beanMetaFromJoin([row])).toEqual(row);
+        expect(beanMetaFromJoin([{ user_id: 'owner', ...row }], 'owner')).toEqual(row);
+    });
+
+    it('hides a bean of another owner', () => {
+        expect(beanMetaFromJoin({ user_id: 'other', ...row }, 'owner')).toBeNull();
+        expect(beanMetaFromJoin(row, 'owner')).toBeNull();
     });
 
     it('returns null for missing / empty joins', () => {
-        expect(beanMetaFromJoin(null)).toBeNull();
-        expect(beanMetaFromJoin(undefined)).toBeNull();
-        expect(beanMetaFromJoin([])).toBeNull();
+        expect(beanMetaFromJoin(null, 'owner')).toBeNull();
+        expect(beanMetaFromJoin(undefined, 'owner')).toBeNull();
+        expect(beanMetaFromJoin([], 'owner')).toBeNull();
     });
 });
 
