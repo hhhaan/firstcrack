@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Smoke-test the packaged sidecar: launch, require GET /status 200, kill.
+# Usage: scripts/smoke-sidecar.sh [path to the executable]
 # Runs without SIDECAR_TOKEN → token auth is off (dev mode), so plain curl works.
 set -euo pipefail
 
-BIN="src-tauri/binaries/sidecar/sidecar"
+BIN="${1:-src-tauri/binaries/sidecar/sidecar}"
 [[ "${OS:-}" == Windows_NT ]] && BIN="$BIN.exe"
 [ -x "$BIN" ] || { echo "::error::sidecar binary missing or not executable: $BIN"; exit 1; }
 

@@ -52,7 +52,9 @@ With the variable unset, both workflows use `macos-latest`. The weekly cache war
    gh api "repos/hhhaan/firstcrack/actions/runs/$(gh run list -w warm-release-cache.yml -L 1 --json databaseId --jq '.[0].databaseId')/jobs" --jq '.jobs[] | {name, runner_name}'
    ```
 
-Sidecar signing, app signing, notarization and DMG packaging run for the first time in the next release. Publishing waits for that build to succeed. DMG packaging arranges the window through Finder. macOS asks once whether the runner may control Finder. It shows that prompt only while the `runner` session is on screen, and otherwise the build fails with `Not authorised to send Apple events to Finder`. Switch to `runner` before the first packaging build, click Allow within two minutes, then switch back. Later builds work in the background.
+To rehearse signing and installers too, run it with `-f bundle=true` on any branch (`--ref`). It keeps a notarized Mac app and an MSI as run artifacts for three days, upgrades the published Windows release to that MSI on the runner, and publishes nothing. The version stays the same as the current release.
+
+Without that rehearsal, sidecar signing, app signing, notarization and DMG packaging run for the first time in the next release. Publishing waits for that build to succeed. DMG packaging arranges the window through Finder. macOS asks once whether the runner may control Finder. It shows that prompt only while the `runner` session is on screen, and otherwise the build fails with `Not authorised to send Apple events to Finder`. Switch to `runner` before the first packaging build, click Allow within two minutes, then switch back. Later builds work in the background.
 
 ## Operate
 

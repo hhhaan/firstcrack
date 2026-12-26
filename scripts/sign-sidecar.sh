@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 DIR="src-tauri/binaries/sidecar"
 : "${APPLE_CERTIFICATE:?}" "${APPLE_CERTIFICATE_PASSWORD:?}" "${APPLE_SIGNING_IDENTITY:?}"
-[ -x "$DIR/sidecar" ] || { echo "::error::sidecar missing or not executable: $DIR/sidecar"; exit 1; }
+[[ -x "$DIR/sidecar" ]] || { echo "::error::sidecar missing or not executable: $DIR/sidecar"; exit 1; }
 
 # Same temporary keychain setup as tauri-macos-sign, which makes its own later in the build.
 TMP="$(mktemp -d)"
@@ -19,7 +19,7 @@ while IFS= read -r line; do
     line="${line#"${line%%[![:space:]]*}"}"
     line="${line#\"}"
     line="${line%\"}"
-    [ -z "$line" ] || SEARCH_LIST+=("$line")
+    [[ -z "$line" ]] || SEARCH_LIST+=("$line")
 done < <(security list-keychains -d user)
 
 cleanup() {
@@ -41,10 +41,11 @@ security list-keychains -d user -s ${SEARCH_LIST[@]+"${SEARCH_LIST[@]}"} "$KEYCH
 LIBS=()
 while IFS= read -r -d '' path; do
     case "$(file -b "$path")" in
-        *Mach-O*) [ "$path" = "$DIR/sidecar" ] || LIBS+=("$path") ;;
+        *Mach-O*) [[ "$path" == "$DIR/sidecar" ]] || LIBS+=("$path") ;;
+        *) ;;
     esac
 done < <(find "$DIR" -type f -print0)
-[ "${#LIBS[@]}" -gt 0 ] || { echo "::error::no libraries found in $DIR"; exit 1; }
+[[ "${#LIBS[@]}" -gt 0 ]] || { echo "::error::no libraries found in $DIR"; exit 1; }
 
 SIGN=(codesign --force --timestamp --options runtime --keychain "$KEYCHAIN" -s "$APPLE_SIGNING_IDENTITY")
 # Libraries first, then the executable that loads them.
