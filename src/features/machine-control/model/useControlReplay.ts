@@ -1,16 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { deliverCommand } from '../lib/commandDelivery';
 import {
     CONTROL_REPLAY_ROLES,
     type ControlReplayPlan,
     type ControlReplayRole,
-    type ControlReplayStep,
     controlReplayRoles,
-    controlStepTrigger,
     judgeControlReplay,
 } from '../lib/controlReplay';
 import { lastValidAgeHeld, type ObservationQuality } from '../lib/observation';
-import type { ReplayTrigger } from '../lib/replay';
 
 type RoleIndex = Record<ControlReplayRole, number>;
 
@@ -167,20 +164,11 @@ export const useControlReplay = ({
         onFailed,
     ]);
 
-    const next = useCallback(
-        (role: ControlReplayRole): { step: ControlReplayStep; trigger: ReplayTrigger } | null => {
-            if (!plan) return null;
-            const step = plan.steps[role]?.[index[role]];
-            return step ? { step, trigger: controlStepTrigger(step, plan.tpTime) } : null;
-        },
-        [plan, index],
-    );
-
     return {
         plan,
         /** Roles this reference replays. Their sliders lock while Replay is on. */
         roles,
-        /** The step each role waits for, while Replay runs. */
-        nextSteps: running ? roles.flatMap((role) => next(role) ?? []) : [],
+        /** Steps each role has delivered since Replay was turned on. */
+        index,
     };
 };

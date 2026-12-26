@@ -35,9 +35,7 @@ const renderPanel = (replay: Replay) => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
-    act(() =>
-        root.render(createElement(I18nextProvider, { i18n }, createElement(ReplayControlPanel, { replay, unit: 'C' }))),
-    );
+    act(() => root.render(createElement(I18nextProvider, { i18n }, createElement(ReplayControlPanel, { replay }))));
     return {
         container,
         unmount: () => {
@@ -47,7 +45,7 @@ const renderPanel = (replay: Replay) => {
     };
 };
 
-describe('ReplayControlPanel 무효 관측 대기 (R05)', () => {
+describe('ReplayControlPanel 안내', () => {
     beforeAll(async () => {
         if (!i18n.isInitialized) {
             await i18n.init({
@@ -61,36 +59,6 @@ describe('ReplayControlPanel 무효 관측 대기 (R05)', () => {
     it.each([false, true])('시작·재개 동기화 안내는 active=%s에서 숨긴다', (active) => {
         const { container, unmount } = renderPanel(replayStub({ active }));
         expect(container.textContent).not.toContain(en.activeRoast.replay.syncOnStart);
-        unmount();
-    });
-
-    it('보류 중에는 정상 On이 아니라 온도 데이터 확인 대기를 보여 준다', () => {
-        const { container, unmount } = renderPanel(
-            replayStub({
-                active: true,
-                observationHold: true,
-                nextEvent: { t: 30, bt: 140, heater: 70 },
-                nextEventTrigger: 'bt',
-            }),
-        );
-        expect(container.textContent).toContain('Waiting for temperature data');
-        expect(container.textContent).not.toContain('BT 140');
-        expect(container.querySelector('.text-emerald-500')).toBeNull();
-        unmount();
-    });
-
-    it('정상 재생 중에는 다음 이벤트를 보여 준다', () => {
-        const { container, unmount } = renderPanel(
-            replayStub({
-                active: true,
-                observationHold: false,
-                nextEvent: { t: 30, bt: 140, heater: 70 },
-                nextEventTrigger: 'bt',
-            }),
-        );
-        expect(container.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
-        expect(container.textContent).toContain('BT 140');
-        expect(container.textContent).not.toContain('Waiting for temperature data');
         unmount();
     });
 
